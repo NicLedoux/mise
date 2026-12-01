@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types'
 import { User } from './User.jsx'
-
+import { Link } from 'react-router-dom'
+import slug from 'slug'
 export function Recipe({
   title,
   imageURL,
@@ -12,6 +13,8 @@ export function Recipe({
   servings,
   tags = [],
   author,
+  _id,
+  fullRecipe = false,
 }) {
   const recipeInfo = [
     prepTime > 0 && `Prep ${prepTime} min`,
@@ -20,7 +23,20 @@ export function Recipe({
   ].filter(Boolean)
   return (
     <article className='recipe-card'>
-      <h3>{title}</h3>
+      {fullRecipe ? (
+        <h3>{title}</h3>
+      ) : (
+        <Link to={`/recipes/${_id}/${slug(title)}`}>
+          <h3>{title}</h3>
+        </Link>
+      )}
+      {author && (
+        <em>
+          {fullRecipe && <br />}
+          Written by <User id={author} />
+        </em>
+      )}
+      <br />
       {imageURL && (
         <img
           className='recipe-image'
@@ -31,13 +47,6 @@ export function Recipe({
       )}
 
       <div className='description'>{description && <p>{description}</p>}</div>
-
-      {author && (
-        <em>
-          <br />
-          Written by <User id={author} />
-        </em>
-      )}
 
       {recipeInfo.length > 0 && (
         <p className='recipeInfo'>{recipeInfo.join(' • ')}</p>
@@ -76,4 +85,6 @@ Recipe.propTypes = {
   servings: PropTypes.number,
   tags: PropTypes.arrayOf(PropTypes.string),
   author: PropTypes.string,
+  _id: PropTypes.string.isRequired,
+  fullRecipe: PropTypes.bool,
 }

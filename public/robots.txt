@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://reimagined-space-spoon-jprw67p9r5w359qv-5173.app.github.dev/sitemap.xml

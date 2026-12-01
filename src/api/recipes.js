@@ -8,7 +8,7 @@ export const getRecipes = async (queryParams) => {
 
 export const getRecipeById = async (recipeId) => {
   const res = await fetch(
-    `${import.meta.env.VITE_BACKEND_URL}/recipess/${recipeId}`,
+    `${import.meta.env.VITE_BACKEND_URL}/recipes/${recipeId}`,
   )
   return await res.json()
 }
