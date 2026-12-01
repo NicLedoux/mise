@@ -1,12 +1,30 @@
 import { Link } from 'react-router-dom'
 import PropTypes from 'prop-types'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useMutation } from '@tanstack/react-query'
 import { Header } from '../Components/Header.jsx'
 import { Recipe } from '../Components/Recipe.jsx'
 import { getRecipeById } from '../api/recipes.js'
+import { useEffect, useState } from 'react'
+import { recipeTrackEvent } from '../api/events.js'
 import { getUserInfo } from '../api/users.js'
 import { Helmet } from 'react-helmet-async'
 export function ViewRecipe({ recipeId }) {
+  const [session, setSession] = useState()
+  const trackEventMutation = useMutation({
+    mutationFn: (action) => recipeTrackEvent({ recipeId, action, session }),
+    onSuccess: (data) => setSession(data?.session),
+  })
+  useEffect(() => {
+    let timeout = setTimeout(() => {
+      trackEventMutation.mutate('startView')
+      timeout = null
+    }, 1000)
+    return () => {
+      if (timeout) clearTimeout(timeout)
+      else trackEventMutation.mutate('endView')
+    }
+  }, [])
+
   const recipeQuery = useQuery({
     queryKey: ['recipe', recipeId],
     queryFn: () => getRecipeById(recipeId),
