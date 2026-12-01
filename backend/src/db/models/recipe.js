@@ -23,6 +23,7 @@ const recipeSchema = new Schema(
     cookTime: Number,
     servings: Number,
     tags: [String],
+    likes: [{ type: Schema.Types.ObjectId, ref: 'user' }],
   },
   { timestamps: true },
 )

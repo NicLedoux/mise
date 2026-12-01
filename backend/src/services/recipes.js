@@ -50,6 +50,16 @@ export async function listRecipesByTag(tags, options) {
 export async function getRecipeById(recipeId) {
   return await Recipe.findById(recipeId)
 }
+// ## Like a Recipe function ## //
+export async function likeRecipe(recipeId, userId) {
+  return await Recipe.findByIdAndUpdate(
+    recipeId,
+    {
+      $addToSet: { likes: userId },
+    },
+    { new: true },
+  )
+}
 export async function updateRecipe(
   userId,
   recipeId,
