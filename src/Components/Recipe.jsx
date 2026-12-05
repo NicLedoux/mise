@@ -2,6 +2,9 @@ import PropTypes from 'prop-types'
 import { User } from './User.jsx'
 import { Link } from 'react-router-dom'
 import slug from 'slug'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useAuth } from '../contexts/AuthContext.jsx'
+import { likeRecipe } from '../api/recipes.js'
 export function Recipe({
   title,
   imageURL,
@@ -14,6 +17,7 @@ export function Recipe({
   tags = [],
   author,
   _id,
+  likeCount = 0,
   fullRecipe = false,
 }) {
   const recipeInfo = [
@@ -21,6 +25,17 @@ export function Recipe({
     cookTime > 0 && `Cook ${cookTime} min`,
     servings > 0 && `Servings ${servings}`,
   ].filter(Boolean)
+  const [token] = useAuth()
+  const queryClient = useQueryClient()
+
+  // Like Mutation
+  const likeMutation = useMutation({
+    mutationFn: () => likeRecipe(token, _id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['recipes'] })
+      queryClient.invalidateQueries({ queryKey: ['recipe', _id] })
+    },
+  })
   return (
     <article className='recipe-card'>
       {fullRecipe ? (
@@ -36,6 +51,15 @@ export function Recipe({
           Written by <User id={author} />
         </em>
       )}
+      <p className='likeCount'>
+        <button
+          onClick={() => likeMutation.mutate()}
+          disabled={!token || likeMutation.isPending}
+        >
+          &#128077;
+        </button>{' '}
+        {likeCount}
+      </p>
       <br />
       {imageURL && (
         <img
@@ -86,5 +110,6 @@ Recipe.propTypes = {
   tags: PropTypes.arrayOf(PropTypes.string),
   author: PropTypes.string,
   _id: PropTypes.string.isRequired,
+  likeCount: PropTypes.number,
   fullRecipe: PropTypes.bool,
 }

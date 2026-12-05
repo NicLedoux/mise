@@ -52,13 +52,14 @@ export async function getRecipeById(recipeId) {
 }
 // ## Like a Recipe function ## //
 export async function likeRecipe(recipeId, userId) {
-  return await Recipe.findByIdAndUpdate(
-    recipeId,
-    {
-      $addToSet: { likes: userId },
-    },
-    { new: true },
-  )
+  const recipe = await Recipe.findById(recipeId)
+  if (!recipe) return null
+  if (!recipe.likes.includes(userId)) {
+    recipe.likes.push(userId)
+    recipe.likeCount = recipe.likes.length
+    await recipe.save()
+  }
+  return recipe
 }
 export async function updateRecipe(
   userId,
