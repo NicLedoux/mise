@@ -1,6 +1,11 @@
 :root {
   --pico-font-size: 100%;
   margin: 1rem;
+  --clr-gray-light: #d7dfe2;
+  --clr-gray-med: #616b74;
+  --clr-gray-dark: #414b56;
+  --clr-link: #4d97b2;
+  --clr-featured: #335959;
 }
 
 /* Mobile Formatting */
@@ -63,4 +68,99 @@ input[type='submit'] {
   main {
     max-width: 60rem;
   }
+}
+
+/* Notification Card */
+
+.recipe-notice {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  z-index: 1000;
+  box-sizing: border-box;
+  width: 340px;
+  height: 220px;
+  overflow: hidden;
+  background: #555f78;
+  border: 1px solid white;
+  border-radius: 0.5rem;
+  box-shadow: 0 2px 20px var(--clr-gray-med);
+  transition: 250ms all ease-in-out;
+  cursor: pointer;
+}
+
+.recipe-notice:hover {
+  transform: scale(1.05);
+  box-shadow: 0 2px 20px var(--clr-gray-med);
+}
+
+.recipe-notice img {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+.recipe-notice:hover .recipe-notice-img {
+  transform: scale(1.04);
+}
+
+.recipe-notice::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(rgb(0, 0, 0, 0.3), rgba(0, 0, 0, 0.75));
+}
+
+.recipe-notice-tag {
+  position: absolute;
+  top: 8px;
+  left: 40px;
+  padding: 0.35rem 0.9rem;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  background: #555f78;
+  border-radius: 2rem;
+  color: #fff;
+}
+
+.recipe-notice-text {
+  overflow-wrap: anywhere;
+}
+
+.recipe-notice-link {
+  position: absolute;
+  inset: 0;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  color: #fff;
+  text-decoration: none;
+}
+.recipe-notice-title {
+  font-weight: bold;
+}
+.recipe-notice button {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: 8px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  color: #555f78;
+  cursor: pointer;
 }

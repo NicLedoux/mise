@@ -8,7 +8,7 @@ import {
   deleteRecipe,
   likeRecipe,
 } from '../services/recipes.js'
-
+import { User } from '../db/models/user.js'
 import { requireAuth } from '../middleware/jwt.js'
 
 export function recipesRoutes(app) {
@@ -46,6 +46,17 @@ export function recipesRoutes(app) {
   app.post('/api/v1/recipes', requireAuth, async (req, res) => {
     try {
       const recipe = await createRecipe(req.auth.sub, req.body)
+      const user = await User.findById(recipe.author).select('username')
+      try {
+        req.app.get('io').emit('recipe.created', {
+          id: recipe._id,
+          title: recipe.title,
+          author: user?.username,
+          imageURL: recipe.imageURL,
+        })
+      } catch (err) {
+        console.error('error sending recipe notification', err)
+      }
       return res.json(recipe)
     } catch (err) {
       console.error('error creating recipe', err)
