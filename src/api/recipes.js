@@ -1,42 +1,17 @@
-export const getRecipes = async (queryParams) => {
-  const res = await fetch(
-    `${import.meta.env.VITE_BACKEND_URL}/recipes?` +
-      new URLSearchParams(queryParams),
-  )
-  return await res.json()
-}
+import { request } from './request.js'
 
-export const getRecipeById = async (recipeId) => {
-  const res = await fetch(
-    `${import.meta.env.VITE_BACKEND_URL}/recipes/${recipeId}`,
-  )
-  return await res.json()
-}
+export const getRecipes = (queryParams) =>
+  request(`/recipes?${new URLSearchParams(queryParams)}`)
 
-export const createRecipe = async (token, recipe) => {
-  const res = await fetch(
-    `${import.meta.env.VITE_BACKEND_URL}/
-recipes`,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(recipe),
-    },
-  )
-  return await res.json()
-}
-export const likeRecipe = async (token, recipeId) => {
-  const res = await fetch(
-    `${import.meta.env.VITE_BACKEND_URL}/recipes/${recipeId}/like`,
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    },
-  )
-  return await res.json()
-}
+/** Returns null when the recipe does not exist. */
+export const getRecipeById = (recipeId) =>
+  request(`/recipes/${encodeURIComponent(recipeId)}`).catch((err) => {
+    if (err.status === 404) return null
+    throw err
+  })
+
+export const createRecipe = (token, recipe) =>
+  request('/recipes', { method: 'POST', token, body: recipe })
+
+export const likeRecipe = (token, recipeId) =>
+  request(`/recipes/${recipeId}/like`, { method: 'POST', token })

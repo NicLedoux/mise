@@ -10,7 +10,6 @@ export function Signup() {
   const signupMutation = useMutation({
     mutationFn: () => signup({ username, password }),
     onSuccess: () => navigate('/login'),
-    onError: () => alert('failed to sign up!'),
   })
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -26,9 +25,18 @@ export function Signup() {
           type='text'
           name='create-username'
           id='create-username'
+          autoComplete='username'
+          minLength={3}
+          maxLength={30}
+          pattern='[A-Za-z0-9_.\-]+'
+          aria-describedby='username-help'
           value={username}
           onChange={(e) => setUsername(e.target.value)}
         />
+        <small id='username-help'>
+          3 to 30 letters, numbers, dots, dashes, or underscores. Everyone can
+          see it.
+        </small>
       </div>
       <br />
       <div>
@@ -37,11 +45,21 @@ export function Signup() {
           type='password'
           name='create-password'
           id='create-password'
+          autoComplete='new-password'
+          minLength={12}
+          maxLength={72}
+          aria-describedby='password-help'
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
+        <small id='password-help'>
+          12 characters or more. Do not reuse one from another site.
+        </small>
       </div>
       <br />
+      {signupMutation.isError && (
+        <p role='alert'>{signupMutation.error.message}</p>
+      )}
       <input
         type='submit'
         value={signupMutation.isPending ? 'Signing up...' : 'Sign Up'}

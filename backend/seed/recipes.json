@@ -1,0 +1,21 @@
+[
+  {
+    "title": "Chicken and Basil White Pizza",
+    "imageURL": "/photos/chicken-basil-white-pizza.jpg",
+    "description": "Roasted chicken, red onion, and mozzarella on a white sauce, with fresh basil on top.",
+    "ingredients": [
+      "1 ball pizza dough",
+      "White sauce",
+      "Roasted chicken",
+      "Mozzarella",
+      "Red onion",
+      "Fresh basil"
+    ],
+    "steps": [
+      "Top the dough.",
+      "Bake until the crust is dark in spots.",
+      "Add the basil and slice."
+    ],
+    "tags": ["pizza"]
+  }
+]

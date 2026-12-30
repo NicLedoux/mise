@@ -45,12 +45,18 @@ export function CreateRecipe() {
 
   return (
     <form onSubmit={handleSubmit}>
+      <p>
+        Recipes are public, so anyone can see what you post. Only link to photos
+        that you took or have permission to use.
+      </p>
       <div>
         <label htmlFor='create-title'>Title: </label>
         <input
           type='text'
           name='create-title'
           id='create-title'
+          required
+          maxLength={120}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder='Recipe Title'
@@ -63,6 +69,9 @@ export function CreateRecipe() {
           type='url'
           name='imageURL'
           id='imageURL'
+          maxLength={2048}
+          pattern='https://.*'
+          title='An address that starts with https://'
           value={imageURL}
           onChange={(e) => setImageURL(e.target.value)}
           placeholder='https://example.com/photo.jpg'
@@ -75,6 +84,7 @@ export function CreateRecipe() {
           type='text'
           name='create-description'
           id='create-description'
+          maxLength={2000}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder='Recipe Description'
@@ -89,6 +99,7 @@ export function CreateRecipe() {
           type='text'
           name='create-ingredients'
           id='create-ingredients'
+          required
           rows={6}
           value={ingredientsText}
           onChange={(e) => setIngredientsText(e.target.value)}
@@ -102,6 +113,7 @@ export function CreateRecipe() {
           type='text'
           name='create-steps'
           id='create-steps'
+          required
           rows={6}
           value={stepsText}
           onChange={(e) => setStepsText(e.target.value)}
@@ -115,6 +127,8 @@ export function CreateRecipe() {
           type='number'
           name='create-prep'
           id='create-prep'
+          min={0}
+          max={100000}
           value={prepTime}
           onChange={(e) => setPrepTime(e.target.value)}
           placeholder='30'
@@ -127,6 +141,8 @@ export function CreateRecipe() {
           type='number'
           name='create-cook'
           id='create-cook'
+          min={0}
+          max={100000}
           value={cookTime}
           onChange={(e) => setCookTime(e.target.value)}
           placeholder='30'
@@ -139,6 +155,8 @@ export function CreateRecipe() {
           type='number'
           name='create-servings'
           id='create-servings'
+          min={0}
+          max={100000}
           value={servings}
           onChange={(e) => setServings(e.target.value)}
           placeholder='15'
@@ -162,6 +180,9 @@ export function CreateRecipe() {
         value={createRecipeMutation.isPending ? 'Creating...' : 'Create'}
         disabled={!title || !token || createRecipeMutation.isPending}
       />
+      {createRecipeMutation.isError && (
+        <p role='alert'>{createRecipeMutation.error.message}</p>
+      )}
       {createRecipeMutation.isSuccess ? (
         <>
           <br />

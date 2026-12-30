@@ -7,7 +7,8 @@ export function User({ id }) {
     queryFn: () => getUserInfo(id),
   })
   const userInfo = userInfoQuery.data ?? {}
-  return <strong>{userInfo?.username ?? id}</strong>
+  if (userInfoQuery.isPending) return <strong>…</strong>
+  return <strong>{userInfo.username ?? 'a former member'}</strong>
 }
 User.propTypes = {
   id: PropTypes.string.isRequired,

@@ -5,15 +5,15 @@ export function RecipeNotifier() {
   const [notice, setNotice] = useState(null)
 
   useEffect(() => {
-    const socket = io(import.meta.env.VITE_SOCKET_HOST)
-    socket.on('connect', () => {
-      console.log('connected to socket.io as', socket.id)
-    })
-    socket.on('connect_error', (err) => {
-      console.error('socket.io connect error', err)
-    })
+    const socket = io(import.meta.env.VITE_SOCKET_HOST, { autoConnect: false })
     socket.on('recipe.created', (recipe) => setNotice(recipe))
+    // An open connection keeps the server running, so hidden tabs let go of it.
+    const update = () =>
+      document.hidden ? socket.disconnect() : socket.connect()
+    update()
+    document.addEventListener('visibilitychange', update)
     return () => {
+      document.removeEventListener('visibilitychange', update)
       socket.disconnect()
     }
   }, [])
@@ -35,7 +35,7 @@ export function RecipeNotifier() {
         <strong className='recipe-notice-tag'>New Recipe!</strong>
         <div className='recipe-notice-text'>
           <span className='recipe-notice-title'>{notice.title}</span> <br />
-          by {notice.author}
+          {notice.author && `by ${notice.author}`}
         </div>
       </a>
       <button

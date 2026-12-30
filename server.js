@@ -10,6 +10,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 async function createDevServer() {
   const app = express()
+  app.disable('x-powered-by')
   const vite = await (
     await import('vite')
   ).createServer({
@@ -37,7 +38,7 @@ async function createDevServer() {
       )
       const { render } = await vite.ssrLoadModule('/src/entry-server.jsx')
       const appHtml = await render(req)
-      const html = template.replace(`<!--ssr-outlet-->`, appHtml)
+      const html = template.replace('<!--ssr-outlet-->', () => appHtml)
       res.status(200).set({ 'Content-Type': 'text/html' }).end(html)
     } catch (e) {
       vite.ssrFixStacktrace(e)
@@ -48,6 +49,7 @@ async function createDevServer() {
 }
 async function createProdServer() {
   const app = express()
+  app.disable('x-powered-by')
   app.use((await import('compression')).default())
   app.use(
     (await import('serve-static')).default(
@@ -73,7 +75,7 @@ async function createProdServer() {
       )
       const render = (await import('./dist/server/entry-server.js')).render
       const appHtml = await render(req)
-      const html = template.replace(`<!--ssr-outlet-->`, appHtml)
+      const html = template.replace('<!--ssr-outlet-->', () => appHtml)
       res.status(200).set({ 'Content-Type': 'text/html' }).end(html)
     } catch (e) {
       next(e)
@@ -85,8 +87,7 @@ if (process.env.NODE_ENV === 'production') {
   const app = await createProdServer()
   app.listen(process.env.PORT, () =>
     console.log(
-      `ssr production server running on http://
-localhost:${process.env.PORT}`,
+      `ssr production server running on http://localhost:${process.env.PORT}`,
     ),
   )
 } else {

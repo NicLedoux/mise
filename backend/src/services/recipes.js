@@ -1,3 +1,4 @@
+import mongoose from 'mongoose'
 import { Recipe } from '../db/models/recipe.js'
 import { User } from '../db/models/user.js'
 
@@ -52,14 +53,13 @@ export async function getRecipeById(recipeId) {
 }
 // ## Like a Recipe function ## //
 export async function likeRecipe(recipeId, userId) {
-  const recipe = await Recipe.findById(recipeId)
-  if (!recipe) return null
-  if (!recipe.likes.includes(userId)) {
-    recipe.likes.push(userId)
-    recipe.likeCount = recipe.likes.length
-    await recipe.save()
-  }
-  return recipe
+  // One step in the database, so two likes at the same moment both count.
+  const liked = await Recipe.findOneAndUpdate(
+    { _id: recipeId, likes: mongoose.trusted({ $ne: userId }) },
+    { $push: { likes: userId }, $inc: { likeCount: 1 } },
+    { new: true },
+  )
+  return liked ?? (await Recipe.findById(recipeId))
 }
 export async function updateRecipe(
   userId,
@@ -91,7 +91,7 @@ export async function updateRecipe(
         tags,
       },
     },
-    { new: true },
+    { new: true, runValidators: true },
   )
 }
 export async function deleteRecipe(userId, recipeId) {
