@@ -2,7 +2,8 @@
   "root": true,
   "env": {
     "browser": true,
-    "node": true
+    "node": true,
+    "es2022": true
   },
   "parserOptions": {
     "ecmaVersion": "latest",
@@ -24,5 +25,13 @@
     {
       "files": ["*.js", "*.jsx"]
     }
-  ]
+  ],
+  "rules": {
+    "react/no-unknown-property": [
+      "error",
+      {
+        "ignore": ["fetchpriority"]
+      }
+    ]
+  }
 }

@@ -9,7 +9,7 @@ import {
   deleteRecipe,
   likeRecipe,
 } from '../services/recipes.js'
-import { getUserInfoById } from '../services/users.js'
+import { addAuthorNames, getUserInfoById } from '../services/users.js'
 import { requireAuth } from '../middleware/jwt.js'
 import { parseListQuery, parseRecipe } from '../validate.js'
 
@@ -20,14 +20,17 @@ export function recipesRoutes(app) {
   )
   app.get('/api/v1/recipes', async (req, res) => {
     const { author, tag, options } = parseListQuery(req.query)
-    if (author) return res.json(await listRecipesByAuthor(author, options))
-    if (tag) return res.json(await listRecipesByTag(tag, options))
-    return res.json(await listAllRecipes(options))
+    const recipes = author
+      ? await listRecipesByAuthor(author, options)
+      : tag
+        ? await listRecipesByTag(tag, options)
+        : await listAllRecipes(options)
+    return res.json(await addAuthorNames(recipes))
   })
   app.get('/api/v1/recipes/:id', async (req, res) => {
     const recipe = await getRecipeById(req.params.id)
     if (recipe === null) return res.sendStatus(404)
-    return res.json(recipe)
+    return res.json((await addAuthorNames([recipe]))[0])
   })
   app.post('/api/v1/recipes', requireAuth, async (req, res) => {
     const recipe = await createRecipe(req.auth.sub, parseRecipe(req.body))

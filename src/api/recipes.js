@@ -1,7 +1,6 @@
 import { request } from './request.js'
 
-export const getRecipes = (queryParams) =>
-  request(`/recipes?${new URLSearchParams(queryParams)}`)
+export const getRecipes = () => request('/recipes')
 
 /** Returns null when the recipe does not exist. */
 export const getRecipeById = (recipeId) =>

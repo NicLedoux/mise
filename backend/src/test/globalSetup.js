@@ -7,4 +7,5 @@ export default async function globalSetup() {
   })
   global.__MONGOINSTANCE = instance
   process.env.DATABASE_URL = instance.getUri()
+  process.env.CORS_ORIGIN = 'http://localhost:5173'
 }

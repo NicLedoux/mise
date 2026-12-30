@@ -1,6 +1,6 @@
 import bcrypt from 'bcrypt'
 import jwt from 'jsonwebtoken'
-import { isValidObjectId } from 'mongoose'
+import mongoose, { isValidObjectId } from 'mongoose'
 import { User } from '../db/models/user.js'
 
 const BCRYPT_COST = 12
@@ -12,6 +12,17 @@ const unusedHash = bcrypt.hash('not a real password', BCRYPT_COST)
 export async function getUserInfoById(userId) {
   const user = isValidObjectId(userId) ? await User.findById(userId) : null
   return { username: user?.username ?? null }
+}
+
+/** Copies of the recipes with authorName, from one database query. */
+export async function addAuthorNames(recipes) {
+  const ids = [...new Set(recipes.map((recipe) => String(recipe.author)))]
+  const users = await User.find({ _id: mongoose.trusted({ $in: ids }) })
+  const names = new Map(users.map((user) => [user.id, user.username]))
+  return recipes.map((recipe) => ({
+    ...recipe.toObject(),
+    authorName: names.get(String(recipe.author)) ?? null,
+  }))
 }
 
 export async function createUser({ username, password }) {

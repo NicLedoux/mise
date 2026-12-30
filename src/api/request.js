@@ -1,9 +1,12 @@
+// Browsers use the address of the site. The server goes straight to the API.
+const API_URL = `${import.meta.env.SSR ? process.env.API_ORIGIN : ''}/api/v1`
+
 /** Calls the Mise API. Throws an error with a message that a visitor can read. */
 export async function request(path, { method = 'GET', token, body } = {}) {
   const headers = {}
   if (body) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`
-  const res = await fetch(`${import.meta.env.VITE_BACKEND_URL}${path}`, {
+  const res = await fetch(`${API_URL}${path}`, {
     method,
     headers,
     body: body && JSON.stringify(body),

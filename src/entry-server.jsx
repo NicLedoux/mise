@@ -8,13 +8,19 @@ import {
 import { routes } from './routes.jsx'
 import { createFetchRequest } from './request.js'
 const handler = createStaticHandler(routes)
+
+/** Returns the page as HTML, its head tags, and its HTTP status. */
 export async function render(req) {
   const fetchRequest = createFetchRequest(req)
   const context = await handler.query(fetchRequest)
   const router = createStaticRouter(handler.dataRoutes, context)
-  return ReactDOMServer.renderToString(
-    <App>
+  const helmetContext = {}
+  const html = ReactDOMServer.renderToString(
+    <App helmetContext={helmetContext}>
       <StaticRouterProvider router={router} context={context} />
     </App>,
   )
+  const { helmet } = helmetContext
+  const head = [helmet.title, helmet.meta].map(String).join('\n    ')
+  return { html, head, status: context.statusCode }
 }

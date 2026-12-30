@@ -147,6 +147,15 @@ describe('recipes', () => {
     const saved = await Recipe.findById(_id)
     expect([saved.likeCount, saved.likes.length]).toEqual([2, 2])
   })
+  test('recipes come with the name of the author, or null without an account', async () => {
+    const { _id } = (await create(recipe)).json
+    await Recipe.create({ ...recipe, author: '000000000000000000000000' })
+    const names = (await call('GET', '/recipes?sortOrder=ascending')).json.map(
+      (r) => r.authorName,
+    )
+    expect(names).toEqual(['nic', null])
+    expect((await call('GET', `/recipes/${_id}`)).json.authorName).toBe('nic')
+  })
   test('needs a login, and only the author can change or delete', async () => {
     expect((await create(recipe, {})).status).toBe(401)
     expect((await create(recipe, auth('bad'))).status).toBe(401)
@@ -220,7 +229,7 @@ describe('server', () => {
     expect(broken.status).toBe(400)
     expect(large.text + broken.text).not.toMatch(/node_modules|at /)
   })
-  test('only the Mise website gets CORS access', async () => {
+  test('only listed websites get CORS access', async () => {
     const origin = async (Origin) =>
       (await call('GET', '/recipes', undefined, { Origin })).headers.get(
         'access-control-allow-origin',
@@ -243,13 +252,13 @@ describe('server', () => {
       { JWT_SECRET: 'short' },
       { JWT_SECRET: undefined },
       { CORS_ORIGIN: '*' },
-      { CORS_ORIGIN: '' },
       { DATABASE_URL: '' },
     ])
       expect(() => checkConfig({ ...good, ...bad })).toThrow()
     expect(
       allowedOrigins({ CORS_ORIGIN: 'https://a.co, https://b.co' }),
     ).toEqual(['https://a.co', 'https://b.co'])
+    expect(allowedOrigins({})).toEqual([])
   })
   test('the log never shows the database password', async () => {
     const info = jest.spyOn(console, 'info').mockImplementation(() => {})

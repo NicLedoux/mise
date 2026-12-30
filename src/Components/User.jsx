@@ -1,14 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import PropTypes from 'prop-types'
 import { getUserInfo } from '../api/users.js'
+
 export function User({ id }) {
-  const userInfoQuery = useQuery({
+  const { data } = useQuery({
     queryKey: ['users', id],
     queryFn: () => getUserInfo(id),
   })
-  const userInfo = userInfoQuery.data ?? {}
-  if (userInfoQuery.isPending) return <strong>…</strong>
-  return <strong>{userInfo.username ?? 'a former member'}</strong>
+  return data?.username ?? ''
 }
 User.propTypes = {
   id: PropTypes.string.isRequired,
