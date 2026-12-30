@@ -51,15 +51,30 @@ export async function listRecipesByTag(tags, options) {
 export async function getRecipeById(recipeId) {
   return await Recipe.findById(recipeId)
 }
-// ## Like a Recipe function ## //
-export async function likeRecipe(recipeId, userId) {
-  // One step in the database, so two likes at the same moment both count.
-  const liked = await Recipe.findOneAndUpdate(
-    { _id: recipeId, likes: mongoose.trusted({ $ne: userId }) },
-    { $push: { likes: userId }, $inc: { likeCount: 1 } },
-    { new: true },
+// Each mark has a list of the people who gave it, and a count.
+const MARKS = {
+  like: { people: 'likes', count: 'likeCount' },
+  made: { people: 'madeBy', count: 'madeCount' },
+}
+export const MARK_NAMES = Object.keys(MARKS)
+
+/** Adds or removes the "like" or "made" mark of one person. */
+export async function setMark(recipeId, userId, mark, on) {
+  const { people, count } = MARKS[mark]
+  // One step in the database, so two marks at the same moment both count.
+  const changed = await Recipe.findOneAndUpdate(
+    {
+      _id: recipeId,
+      [people]: on ? mongoose.trusted({ $ne: userId }) : userId,
+    },
+    {
+      [on ? '$push' : '$pull']: { [people]: userId },
+      $inc: { [count]: on ? 1 : -1 },
+    },
+    // A mark is not an edit, so the recipe does not become "recently updated".
+    { new: true, timestamps: false },
   )
-  return liked ?? (await Recipe.findById(recipeId))
+  return changed ?? (await Recipe.findById(recipeId))
 }
 export async function updateRecipe(
   userId,

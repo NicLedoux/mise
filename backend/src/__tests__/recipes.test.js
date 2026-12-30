@@ -140,6 +140,8 @@ describe('updating recipes', () => {
     expect(updatedRecipe.title).toEqual('Vermont Cheddar Ale Soup')
   })
   test('should update the updatedAt timestamp', async () => {
+    // Times are in milliseconds. Without a wait, both can be the same.
+    await new Promise((resolve) => setTimeout(resolve, 5))
     await updateRecipe(testUser._id, createdSampleRecipes[0]._id, {
       description: 'some content change',
     })

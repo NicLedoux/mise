@@ -25,6 +25,8 @@ const recipeSchema = new Schema(
     tags: [String],
     likes: [{ type: Schema.Types.ObjectId, ref: 'user' }],
     likeCount: { type: Number, default: 0 },
+    madeBy: [{ type: Schema.Types.ObjectId, ref: 'user' }],
+    madeCount: { type: Number, default: 0 },
   },
   { timestamps: true },
 )

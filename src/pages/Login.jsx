@@ -1,62 +1,60 @@
-import { useState } from 'react'
+import { Helmet } from 'react-helmet-async'
 import { useMutation } from '@tanstack/react-query'
-import { useNavigate, Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { login } from '../api/users.js'
-
+import { Field } from '../Components/Field.jsx'
 import { useAuth } from '../contexts/AuthContext.jsx'
 
 export function Login() {
   const [, setToken] = useAuth()
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
   const navigate = useNavigate()
-  const loginMutation = useMutation({
-    mutationFn: () => login({ username, password }),
-    onSuccess: (data) => {
-      setToken(data.token)
-      navigate('/')
+  const { state } = useLocation()
+  const mutation = useMutation({
+    mutationFn: login,
+    onSuccess: ({ token }) => {
+      setToken(token)
+      // Back to the page that the visitor came from.
+      navigate(state?.from ?? '/', { replace: true })
     },
   })
-  const handleSubmit = (e) => {
+  const onSubmit = (e) => {
     e.preventDefault()
-    loginMutation.mutate()
+    if (!mutation.isPending)
+      mutation.mutate(Object.fromEntries(new FormData(e.currentTarget)))
   }
   return (
-    <form onSubmit={handleSubmit}>
-      <Link to='/'>Back to main page</Link>
-      <hr />
-      <div>
-        <label htmlFor='create-username'>Username: </label>
-        <input
-          type='text'
-          name='create-username'
-          id='create-username'
+    <div className='narrow small'>
+      <Helmet>
+        <title>Log in | mise</title>
+        <meta name='robots' content='noindex' />
+      </Helmet>
+      <h1>Log in</h1>
+      {state?.created && <p role='status'>Your account is ready. Log in.</p>}
+      <form onSubmit={onSubmit}>
+        <Field
+          label='Username'
+          name='username'
           autoComplete='username'
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
+          autoCapitalize='none'
+          spellCheck={false}
         />
-      </div>
-      <br />
-      <div>
-        <label htmlFor='create-password'>Password: </label>
-        <input
+        <Field
+          label='Password'
+          name='password'
           type='password'
-          name='create-password'
-          id='create-password'
           autoComplete='current-password'
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
         />
-      </div>
-      <br />
-      {loginMutation.isError && (
-        <p role='alert'>{loginMutation.error.message}</p>
-      )}
-      <input
-        type='submit'
-        value={loginMutation.isPending ? 'Logging in...' : 'Log In'}
-        disabled={!username || !password || loginMutation.isPending}
-      />
-    </form>
+        {mutation.isError && <p role='alert'>{mutation.error.message}</p>}
+        <button type='submit' className='button'>
+          {mutation.isPending ? 'Logging in…' : 'Log in'}
+        </button>
+      </form>
+      <p>
+        New here?{' '}
+        <Link to='/signup' state={{ from: state?.from }}>
+          Sign up
+        </Link>
+      </p>
+    </div>
   )
 }

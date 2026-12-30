@@ -1,26 +1,45 @@
-import { Link } from 'react-router-dom'
-import { jwtDecode } from 'jwt-decode'
-import { useAuth } from '../contexts/AuthContext.jsx'
+import { Link, useLocation } from 'react-router'
+import { useAuth, useUserId } from '../contexts/AuthContext.jsx'
+import { Icon } from './Icon.jsx'
 import { User } from './User.jsx'
 
 export function Header() {
-  const [token, setToken] = useAuth()
-  if (token) {
-    const { sub } = jwtDecode(token)
-    return (
-      <div>
-        <h1>Welcome to mise!</h1>
-        <h2>A Full-Stack web app for recipe sharing</h2>
-        Logged in as <User id={sub} />
-        <br />
-        <button onClick={() => setToken(null)}>Logout</button>
-      </div>
-    )
-  }
+  const [token, setToken, ready] = useAuth()
+  const userId = useUserId()
+  const { pathname } = useLocation()
   return (
-    <div>
-      <h1>Welcome to mise!</h1>
-      <Link to='/login'>Log In</Link> | <Link to='/signup'>Sign Up</Link>
-    </div>
+    <header className='site-header'>
+      <nav aria-label='Main'>
+        <Link className='logo' to='/'>
+          mise
+        </Link>
+        <div className='account' data-ready={ready}>
+          {token ? (
+            <>
+              <span className='account-name'>
+                <User id={userId} />
+              </span>
+              <button
+                type='button'
+                className='quiet'
+                onClick={() => setToken(null)}
+              >
+                Log out
+              </button>
+            </>
+          ) : (
+            <Link className='quiet' to='/login' state={{ from: pathname }}>
+              Log in
+            </Link>
+          )}
+        </div>
+        <Link className='button' to='/new'>
+          <Icon name='plus' />
+          <span>
+            Add<span className='wide-only'> a recipe</span>
+          </span>
+        </Link>
+      </nav>
+    </header>
   )
 }

@@ -16,7 +16,7 @@ export const LIMITS = {
   number: 100000,
 }
 
-export const SORT_FIELDS = ['createdAt', 'updatedAt', 'likeCount']
+export const SORT_FIELDS = ['createdAt', 'updatedAt', 'likeCount', 'madeCount']
 export const EVENT_ACTIONS = ['startView', 'endView']
 
 function text(value, name, max) {
@@ -34,6 +34,7 @@ function list(value, name, maxItems, maxLength) {
 }
 
 function number(value, name) {
+  if (value === null) return null // An edit can clear a number.
   if (typeof value !== 'number' || !(value >= 0 && value <= LIMITS.number))
     throw new InputError(`${name} must be a number from 0 to ${LIMITS.number}`)
   return value
@@ -41,6 +42,8 @@ function number(value, name) {
 
 function imageURL(value) {
   const url = text(value, 'Image URL', LIMITS.imageURL)
+  // A photo that comes with the site, such as the one in the starter recipe.
+  if (/^\/photos\/[\w-]+\.\w+$/.test(url)) return url
   if (url && !(URL.canParse(url) && new URL(url).protocol === 'https:'))
     throw new InputError('Image URL must start with https://')
   return url
@@ -62,8 +65,7 @@ const RECIPE_FIELDS = {
 export function parseRecipe(body) {
   const recipe = {}
   for (const [name, parse] of Object.entries(RECIPE_FIELDS)) {
-    if (body?.[name] !== undefined && body[name] !== null)
-      recipe[name] = parse(body[name])
+    if (body?.[name] !== undefined) recipe[name] = parse(body[name])
   }
   return recipe
 }

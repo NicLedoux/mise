@@ -1,100 +1,93 @@
-import fs from 'fs'
-import path from 'path'
-import { fileURLToPath } from 'url'
-import express from 'express'
+import fs from 'node:fs/promises'
+import { createServer } from 'node:http'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import dotenv from 'dotenv'
-import { generateSitemap } from './generateSitemap.js'
+import express from 'express'
+import { createProxyMiddleware } from 'http-proxy-middleware'
 dotenv.config()
+import { generateSitemap } from './generateSitemap.js'
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const root = path.dirname(fileURLToPath(import.meta.url))
+const production = process.env.NODE_ENV === 'production'
+const PORT = process.env.PORT ?? 5173
+// Where this server finds the API. Browsers never see this address.
+process.env.API_ORIGIN ??= 'http://localhost:3001'
 
-async function createDevServer() {
-  const app = express()
-  app.disable('x-powered-by')
-  const vite = await (
-    await import('vite')
-  ).createServer({
+const app = express()
+app.disable('x-powered-by')
+
+// The API has the same address as the site, so one build works on any host.
+const api = createProxyMiddleware({
+  target: process.env.API_ORIGIN,
+  pathFilter: ['/api/**', '/socket.io/**'],
+})
+app.use(api)
+
+const { getTemplate, getRender, fixError } = production
+  ? await useBuild()
+  : await useVite()
+
+app.get('/sitemap.xml', async (req, res, next) => {
+  try {
+    const site =
+      process.env.FRONTEND_URL ?? `${req.protocol}://${req.get('host')}`
+    res.type('application/xml').send(await generateSitemap(site))
+  } catch (e) {
+    next(e)
+  }
+})
+app.use('*', async (req, res, next) => {
+  try {
+    const template = await getTemplate(req.originalUrl)
+    const page = await (await getRender())(req)
+    if (page.redirect) return res.redirect(page.status, page.redirect)
+    const html = template
+      .replace('<!--ssr-head-->', () => page.head)
+      .replace('<!--ssr-outlet-->', () => page.html)
+    res.status(page.status).type('html').send(html)
+  } catch (e) {
+    fixError(e)
+    next(e)
+  }
+})
+
+async function useVite() {
+  const { createServer: createVite } = await import('vite')
+  const vite = await createVite({
     server: { middlewareMode: true },
     appType: 'custom',
   })
   app.use(vite.middlewares)
-  app.use('*', async (req, res, next) => {
-    if (req.originalUrl === '/sitemap.xml') {
-      const sitemap = await generateSitemap()
-      return res
-        .status(200)
-        .set({ 'Content-Type': 'application/xml' })
-        .end(sitemap)
-    }
+  return {
+    getTemplate: async (url) =>
+      vite.transformIndexHtml(
+        url,
+        await fs.readFile(path.join(root, 'index.html'), 'utf8'),
+      ),
+    getRender: async () =>
+      (await vite.ssrLoadModule('/src/entry-server.jsx')).render,
+    fixError: (e) => vite.ssrFixStacktrace(e),
+  }
+}
 
-    try {
-      const templateHtml = fs.readFileSync(
-        path.resolve(__dirname, 'index.html'),
-        'utf-8',
-      )
-      const template = await vite.transformIndexHtml(
-        req.originalUrl,
-        templateHtml,
-      )
-      const { render } = await vite.ssrLoadModule('/src/entry-server.jsx')
-      const appHtml = await render(req)
-      const html = template.replace('<!--ssr-outlet-->', () => appHtml)
-      res.status(200).set({ 'Content-Type': 'text/html' }).end(html)
-    } catch (e) {
-      vite.ssrFixStacktrace(e)
-      next(e)
-    }
-  })
-  return app
+async function useBuild() {
+  const client = path.join(root, 'dist/client')
+  const { default: compression } = await import('compression')
+  app.use(compression())
+  app.use(express.static(client, { index: false }))
+  const template = await fs.readFile(path.join(client, 'index.html'), 'utf8')
+  const { render } = await import('./dist/server/entry-server.js')
+  return {
+    getTemplate: () => template,
+    getRender: () => render,
+    fixError: () => {},
+  }
 }
-async function createProdServer() {
-  const app = express()
-  app.disable('x-powered-by')
-  app.use((await import('compression')).default())
-  app.use(
-    (await import('serve-static')).default(
-      path.resolve(__dirname, 'dist/client'),
-      {
-        index: false,
-      },
-    ),
-  )
-  app.use('*', async (req, res, next) => {
-    if (req.originalUrl === '/sitemap.xml') {
-      const sitemap = await generateSitemap()
-      return res
-        .status(200)
-        .set({ 'Content-Type': 'application/xml' })
-        .end(sitemap)
-    }
 
-    try {
-      let template = fs.readFileSync(
-        path.resolve(__dirname, 'dist/client/index.html'),
-        'utf-8',
-      )
-      const render = (await import('./dist/server/entry-server.js')).render
-      const appHtml = await render(req)
-      const html = template.replace('<!--ssr-outlet-->', () => appHtml)
-      res.status(200).set({ 'Content-Type': 'text/html' }).end(html)
-    } catch (e) {
-      next(e)
-    }
-  })
-  return app
-}
-if (process.env.NODE_ENV === 'production') {
-  const app = await createProdServer()
-  app.listen(process.env.PORT, () =>
-    console.log(
-      `ssr production server running on http://localhost:${process.env.PORT}`,
-    ),
-  )
-} else {
-  const app = await createDevServer()
-  app.listen(process.env.PORT, () =>
-    console.log(
-      `ssr dev server running on http://localhost:${process.env.PORT}`,
-    ),
-  )
-}
+const server = createServer(app)
+server.on('upgrade', (req, socket, head) => {
+  if (req.url.startsWith('/socket.io/')) api.upgrade(req, socket, head)
+  else socket.destroy()
+})
+server.listen(PORT, () => console.log(`mise is on http://localhost:${PORT}`))

@@ -1,6 +1,6 @@
 import bcrypt from 'bcrypt'
 import jwt from 'jsonwebtoken'
-import { isValidObjectId } from 'mongoose'
+import mongoose, { isValidObjectId } from 'mongoose'
 import { User } from '../db/models/user.js'
 
 const BCRYPT_COST = 12
@@ -12,6 +12,17 @@ const unusedHash = bcrypt.hash('not a real password', BCRYPT_COST)
 export async function getUserInfoById(userId) {
   const user = isValidObjectId(userId) ? await User.findById(userId) : null
   return { username: user?.username ?? null }
+}
+
+/** Copies of the recipes with authorName, from one database query. */
+export async function addAuthorNames(recipes) {
+  const ids = [...new Set(recipes.map((recipe) => String(recipe.author)))]
+  const users = await User.find({ _id: mongoose.trusted({ $in: ids }) })
+  const names = new Map(users.map((user) => [user.id, user.username]))
+  return recipes.map((recipe) => ({
+    ...recipe.toObject(),
+    authorName: names.get(String(recipe.author)) ?? null,
+  }))
 }
 
 export async function createUser({ username, password }) {
@@ -27,7 +38,23 @@ export async function loginUser({ username, password }) {
     password,
     user?.password ?? (await unusedHash),
   )
-  if (!user || !matches) return null
+  // Without a password on the account, nothing can match. The comparison above
+  // then used the placeholder, which must never let anyone in.
+  if (!user?.password || !matches) return null
+  return createToken(user)
+}
+
+/** For single sign-on. Creates the account at the first login. */
+export async function loginSsoUser(username) {
+  const user = await User.findOneAndUpdate(
+    { username },
+    { $setOnInsert: { username } },
+    { upsert: true, new: true },
+  )
+  return createToken(user)
+}
+
+function createToken(user) {
   return jwt.sign({ sub: user._id }, process.env.JWT_SECRET, {
     expiresIn: '24h',
   })
