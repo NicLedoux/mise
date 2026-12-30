@@ -1,8 +1,4 @@
+import { request } from './request.js'
+
 export const recipeTrackEvent = (event) =>
-  fetch(`${import.meta.env.VITE_BACKEND_URL}/events`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(event),
-  }).then((res) => res.json())
+  request('/events', { method: 'POST', body: event })

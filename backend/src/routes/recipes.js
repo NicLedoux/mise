@@ -1,3 +1,4 @@
+import { isValidObjectId } from 'mongoose'
 import {
   listAllRecipes,
   listRecipesByAuthor,
@@ -8,92 +9,55 @@ import {
   deleteRecipe,
   likeRecipe,
 } from '../services/recipes.js'
-import { User } from '../db/models/user.js'
+import { getUserInfoById } from '../services/users.js'
 import { requireAuth } from '../middleware/jwt.js'
+import { parseListQuery, parseRecipe } from '../validate.js'
 
+// Express 5 sends a rejected promise to the error handler (middleware/errors.js).
 export function recipesRoutes(app) {
+  app.param('id', (req, res, next, id) =>
+    isValidObjectId(id) ? next() : res.sendStatus(404),
+  )
   app.get('/api/v1/recipes', async (req, res) => {
-    const { sortBy, sortOrder, author, tag } = req.query
-    const options = { sortBy, sortOrder }
-    try {
-      if (author && tag) {
-        return res
-          .status(400)
-          .json({ error: 'query by either author or tag, not both' })
-      } else if (author) {
-        return res.json(await listRecipesByAuthor(author, options))
-      } else if (tag) {
-        return res.json(await listRecipesByTag(tag, options))
-      } else {
-        return res.json(await listAllRecipes(options))
-      }
-    } catch (err) {
-      console.error('error listing Recipes', err)
-      return res.status(500).end()
-    }
+    const { author, tag, options } = parseListQuery(req.query)
+    if (author) return res.json(await listRecipesByAuthor(author, options))
+    if (tag) return res.json(await listRecipesByTag(tag, options))
+    return res.json(await listAllRecipes(options))
   })
   app.get('/api/v1/recipes/:id', async (req, res) => {
-    const { id } = req.params
-    try {
-      const recipe = await getRecipeById(id)
-      if (recipe === null) return res.status(404).end()
-      return res.json(recipe)
-    } catch (err) {
-      console.error('error getting recipe', err)
-      return res.status(500).end()
-    }
+    const recipe = await getRecipeById(req.params.id)
+    if (recipe === null) return res.sendStatus(404)
+    return res.json(recipe)
   })
   app.post('/api/v1/recipes', requireAuth, async (req, res) => {
+    const recipe = await createRecipe(req.auth.sub, parseRecipe(req.body))
     try {
-      const recipe = await createRecipe(req.auth.sub, req.body)
-      const user = await User.findById(recipe.author).select('username')
-      try {
-        req.app.get('io').emit('recipe.created', {
-          id: recipe._id,
-          title: recipe.title,
-          author: user?.username,
-          imageURL: recipe.imageURL,
-        })
-      } catch (err) {
-        console.error('error sending recipe notification', err)
-      }
-      return res.json(recipe)
+      const { username } = await getUserInfoById(req.auth.sub)
+      req.app.get('io').emit('recipe.created', {
+        id: recipe._id,
+        title: recipe.title,
+        author: username,
+        imageURL: recipe.imageURL,
+      })
     } catch (err) {
-      console.error('error creating recipe', err)
-      return res.status(500).end()
+      console.error('error sending recipe notification', err)
     }
+    return res.json(recipe)
   })
   app.patch('/api/v1/recipes/:id', requireAuth, async (req, res) => {
-    try {
-      const recipe = await updateRecipe(req.auth.sub, req.params.id, req.body)
-      return res.json(recipe)
-    } catch (err) {
-      console.error('error updating recipe', err)
-      return res.status(500).end()
-    }
+    const changes = parseRecipe(req.body)
+    const recipe = await updateRecipe(req.auth.sub, req.params.id, changes)
+    if (recipe === null) return res.sendStatus(404)
+    return res.json(recipe)
   })
-
-  // Likes Route Call //
-
   app.post('/api/v1/recipes/:id/like', requireAuth, async (req, res) => {
-    try {
-      const recipe = await likeRecipe(req.params.id, req.auth.sub)
-      if (!recipe) return res.sendStatus(404)
-      return res.json(recipe)
-    } catch (err) {
-      console.error('error liking recipe', err)
-      return res.status(500).end()
-    }
+    const recipe = await likeRecipe(req.params.id, req.auth.sub)
+    if (!recipe) return res.sendStatus(404)
+    return res.json(recipe)
   })
-
   app.delete('/api/v1/recipes/:id', requireAuth, async (req, res) => {
-    try {
-      const { deletedCount } = await deleteRecipe(req.auth.sub, req.params.id)
-      if (deletedCount === 0) return res.sendStatus(404)
-      return res.status(204).end()
-    } catch (err) {
-      console.error('error deleting recipe', err)
-      return res.status(500).end()
-    }
+    const { deletedCount } = await deleteRecipe(req.auth.sub, req.params.id)
+    if (deletedCount === 0) return res.sendStatus(404)
+    return res.status(204).end()
   })
 }

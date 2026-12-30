@@ -1,0 +1,266 @@
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  jest,
+  test,
+} from '@jest/globals'
+import bcrypt from 'bcrypt'
+import mongoose from 'mongoose'
+import { app as server } from '../app.js'
+import { allowedOrigins, checkConfig } from '../config.js'
+import { Event } from '../db/models/event.js'
+import { Recipe } from '../db/models/recipe.js'
+import { User } from '../db/models/user.js'
+
+// Sends real requests to the real server, the way a visitor or an attacker does.
+const PASSWORD = 'correct horse battery'
+const recipe = { title: 'Soup', ingredients: ['water'], steps: ['boil'] }
+let base
+let token
+
+const call = async (method, path, body, headers = {}) => {
+  const res = await fetch(base + path, {
+    method,
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body:
+      body === undefined
+        ? undefined
+        : typeof body === 'string'
+          ? body
+          : JSON.stringify(body),
+  })
+  const text = await res.text()
+  let json = null
+  try {
+    json = JSON.parse(text)
+  } catch {
+    // Not every answer is JSON.
+  }
+  return { status: res.status, json, text, headers: res.headers }
+}
+const auth = (t = token) => ({ Authorization: `Bearer ${t}` })
+const login = async (username) =>
+  (await call('POST', '/user/login', { username, password: PASSWORD })).json
+    .token
+
+beforeAll(async () => {
+  process.env.JWT_SECRET = 'test-secret-that-is-long-enough-for-this'
+  await new Promise((resolve) => server.listen(0, resolve))
+  base = `http://localhost:${server.address().port}/api/v1`
+  await User.init()
+  await User.deleteMany({})
+  await call('POST', '/user/signup', { username: 'nic', password: PASSWORD })
+  token = await login('nic')
+})
+beforeEach(async () => {
+  await Promise.all([
+    User.deleteMany({ username: mongoose.trusted({ $ne: 'nic' }) }),
+    Recipe.deleteMany({}),
+    Event.deleteMany({}),
+  ])
+})
+afterAll(() => {
+  return new Promise((resolve) => server.close(resolve))
+})
+
+describe('accounts', () => {
+  test('a new account can log in, and its password is stored with cost 12', async () => {
+    expect(token).toMatch(/^ey/)
+    const user = await User.findOne({ username: 'nic' })
+    expect(bcrypt.getRounds(user.password)).toBe(12)
+  })
+  test.each([
+    ['query object as password', { username: 'nic', password: { $ne: null } }],
+    [
+      'query object as username',
+      { username: { $ne: null }, password: PASSWORD },
+    ],
+    ['query object as both', { username: { $gt: '' }, password: { $gt: '' } }],
+    ['list as username', { username: ['nic'], password: PASSWORD }],
+    ['nothing', {}],
+  ])('login refuses: %s', async (_name, body) => {
+    const res = await call('POST', '/user/login', body)
+    expect(res.status).toBe(400)
+    expect(res.text).not.toContain('token')
+  })
+  test('a wrong username and a wrong password get the same answer', async () => {
+    const a = await call('POST', '/user/login', {
+      username: 'nic',
+      password: 'x',
+    })
+    const b = await call('POST', '/user/login', {
+      username: 'nobody',
+      password: 'x',
+    })
+    expect([a.status, a.text]).toEqual([b.status, b.text])
+  })
+  test.each([
+    ['short username', { username: 'ab', password: PASSWORD }],
+    ['long username', { username: 'a'.repeat(31), password: PASSWORD }],
+    ['odd username', { username: '<b>nic</b>', password: PASSWORD }],
+    ['short password', { username: 'ann', password: 'elevenchars' }],
+    ['password over 72 bytes', { username: 'ann', password: 'é'.repeat(37) }],
+    ['taken username', { username: 'nic', password: PASSWORD }],
+  ])('signup refuses: %s', async (_name, body) => {
+    const res = await call('POST', '/user/signup', body)
+    expect(res.status).toBe(400)
+    expect(res.json.error).toBeTruthy()
+    expect(await User.countDocuments()).toBe(1)
+  })
+  test('a missing account has no name, and does not show its id', async () => {
+    const res = await call('GET', '/users/000000000000000000000000')
+    expect(res.json).toEqual({ username: null })
+    expect((await call('GET', '/users/nope')).status).toBe(404)
+  })
+})
+
+describe('recipes', () => {
+  const create = (body, headers = auth()) =>
+    call('POST', '/recipes', body, headers)
+
+  test('create, change, like once, and delete', async () => {
+    const made = await create({ ...recipe, likeCount: 99, author: 'someone' })
+    expect(made.status).toBe(200)
+    expect(made.json.likeCount).toBe(0)
+    const path = `/recipes/${made.json._id}`
+    const changed = await call('PATCH', path, { title: 'Stew' }, auth())
+    expect([changed.json.title, changed.json.steps]).toEqual(['Stew', ['boil']])
+    await Promise.all(
+      [1, 2, 3].map(() => call('POST', `${path}/like`, undefined, auth())),
+    )
+    expect((await call('GET', path)).json.likeCount).toBe(1)
+    expect((await call('DELETE', path, undefined, auth())).status).toBe(204)
+    expect((await call('GET', path)).status).toBe(404)
+  })
+  test('two people who like at the same moment both count', async () => {
+    await call('POST', '/user/signup', { username: 'ann', password: PASSWORD })
+    const ann = await login('ann')
+    const { _id } = (await create(recipe)).json
+    await Promise.all(
+      [token, ann].map((t) =>
+        call('POST', `/recipes/${_id}/like`, undefined, auth(t)),
+      ),
+    )
+    const saved = await Recipe.findById(_id)
+    expect([saved.likeCount, saved.likes.length]).toEqual([2, 2])
+  })
+  test('needs a login, and only the author can change or delete', async () => {
+    expect((await create(recipe, {})).status).toBe(401)
+    expect((await create(recipe, auth('bad'))).status).toBe(401)
+    const { _id } = (await create(recipe)).json
+    await call('POST', '/user/signup', { username: 'ann', password: PASSWORD })
+    const ann = auth(await login('ann'))
+    expect(
+      (await call('PATCH', `/recipes/${_id}`, { title: 'X' }, ann)).status,
+    ).toBe(404)
+    expect(
+      (await call('DELETE', `/recipes/${_id}`, undefined, ann)).status,
+    ).toBe(404)
+    expect((await Recipe.findById(_id)).title).toBe('Soup')
+  })
+  test.each([
+    ['long title', { title: 'x'.repeat(121) }],
+    ['title that is an object', { title: { $gt: '' } }],
+    ['no steps', { steps: [] }],
+    ['101 ingredients', { ingredients: Array(101).fill('salt') }],
+    ['ingredient that is an object', { ingredients: [{ a: 1 }] }],
+    ['negative time', { prepTime: -1 }],
+    ['http image', { imageURL: 'http://example.com/a.jpg' }],
+    ['javascript image', { imageURL: 'javascript:alert(1)' }],
+  ])('refuses: %s', async (_name, change) => {
+    const res = await create({ ...recipe, ...change })
+    expect(res.status).toBe(400)
+    expect(await Recipe.countDocuments()).toBe(0)
+  })
+  test('a change cannot remove all the steps', async () => {
+    const { _id } = (await create(recipe)).json
+    expect(
+      (await call('PATCH', `/recipes/${_id}`, { steps: [] }, auth())).status,
+    ).toBe(400)
+  })
+  test.each([
+    ['/recipes?sortBy=password', 400],
+    ['/recipes?sortOrder=sideways', 400],
+    ['/recipes?author=a&tag=b', 400],
+    ['/recipes?author=a&author=b', 400],
+    ['/recipes?author[$ne]=x', 200],
+    ['/recipes/not-an-id', 404],
+    ['/recipes/000000000000000000000000', 404],
+  ])('GET %s returns %i', async (path, status) => {
+    expect((await call('GET', path)).status).toBe(status)
+  })
+})
+
+describe('server', () => {
+  test('events: known actions on real recipes only', async () => {
+    const { _id } = (await call('POST', '/recipes', recipe, auth())).json
+    const ok = await call('POST', '/events', {
+      recipeId: _id,
+      action: 'startView',
+    })
+    expect(ok.json.session).toHaveLength(36)
+    for (const body of [
+      { recipeId: _id, action: 'x'.repeat(9000) },
+      { recipeId: _id, action: 'endView', session: { $ne: 1 } },
+      { recipeId: '000000000000000000000000', action: 'startView' },
+      { recipeId: { $ne: null }, action: 'startView' },
+    ])
+      expect((await call('POST', '/events', body)).status).toBe(400)
+    expect(await Event.countDocuments()).toBe(1)
+  })
+  test('refuses a body that is too large or broken, with no internal details', async () => {
+    const large = await call('POST', '/user/login', {
+      username: 'x'.repeat(110000),
+    })
+    expect(large.status).toBe(413)
+    const broken = await call('POST', '/user/login', '{"username":')
+    expect(broken.status).toBe(400)
+    expect(large.text + broken.text).not.toMatch(/node_modules|at /)
+  })
+  test('only the Mise website gets CORS access', async () => {
+    const origin = async (Origin) =>
+      (await call('GET', '/recipes', undefined, { Origin })).headers.get(
+        'access-control-allow-origin',
+      )
+    expect(await origin('http://localhost:5173')).toBe('http://localhost:5173')
+    expect(await origin('https://evil.example')).not.toBe(
+      'https://evil.example',
+    )
+    expect(await origin('https://evil.example')).not.toBe('*')
+  })
+  test('production does not start with unsafe settings', () => {
+    const good = {
+      NODE_ENV: 'production',
+      DATABASE_URL: 'mongodb://x',
+      CORS_ORIGIN: 'https://mise.nicledoux.dev',
+      JWT_SECRET: 'x'.repeat(32),
+    }
+    expect(() => checkConfig(good)).not.toThrow()
+    for (const bad of [
+      { JWT_SECRET: 'short' },
+      { JWT_SECRET: undefined },
+      { CORS_ORIGIN: '*' },
+      { CORS_ORIGIN: '' },
+      { DATABASE_URL: '' },
+    ])
+      expect(() => checkConfig({ ...good, ...bad })).toThrow()
+    expect(
+      allowedOrigins({ CORS_ORIGIN: 'https://a.co, https://b.co' }),
+    ).toEqual(['https://a.co', 'https://b.co'])
+  })
+  test('the log never shows the database password', async () => {
+    const info = jest.spyOn(console, 'info').mockImplementation(() => {})
+    const { initDatabase } = await import('../db/init.js')
+    const url = process.env.DATABASE_URL
+    await mongoose.disconnect()
+    process.env.DATABASE_URL = `${url}?appName=hunter2`
+    await initDatabase()
+    process.env.DATABASE_URL = url
+    expect(info).toHaveBeenCalled()
+    expect(JSON.stringify(info.mock.calls)).not.toContain('hunter2')
+    info.mockRestore()
+  })
+})

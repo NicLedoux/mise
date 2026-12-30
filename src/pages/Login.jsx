@@ -16,7 +16,6 @@ export function Login() {
       setToken(data.token)
       navigate('/')
     },
-    onError: () => alert('failed to login!'),
   })
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -32,6 +31,7 @@ export function Login() {
           type='text'
           name='create-username'
           id='create-username'
+          autoComplete='username'
           value={username}
           onChange={(e) => setUsername(e.target.value)}
         />
@@ -43,14 +43,18 @@ export function Login() {
           type='password'
           name='create-password'
           id='create-password'
+          autoComplete='current-password'
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
       </div>
       <br />
+      {loginMutation.isError && (
+        <p role='alert'>{loginMutation.error.message}</p>
+      )}
       <input
         type='submit'
-        value={loginMutation.isPending ? 'Logining in...' : 'Log In'}
+        value={loginMutation.isPending ? 'Logging in...' : 'Log In'}
         disabled={!username || !password || loginMutation.isPending}
       />
     </form>

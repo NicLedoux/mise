@@ -4,7 +4,7 @@ import {
   createStaticHandler,
   createStaticRouter,
   StaticRouterProvider,
-} from 'react-router-dom/server'
+} from 'react-router'
 import { routes } from './routes.jsx'
 import { createFetchRequest } from './request.js'
 const handler = createStaticHandler(routes)

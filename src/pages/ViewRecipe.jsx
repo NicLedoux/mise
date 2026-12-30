@@ -51,7 +51,7 @@ export function ViewRecipe({ recipeId }) {
       {recipe && (
         <Helmet>
           <title>{recipe.title} | Full-Stack React Recipe App</title>
-          <meta name='description' content={truncate(recipe.contents)} />
+          <meta name='description' content={truncate(recipe.description)} />
           <meta property='og:type' content='article' />
           <meta property='og:title' content={recipe.title} />
           <meta
@@ -62,7 +62,9 @@ export function ViewRecipe({ recipeId }) {
             property='og:article:modified_time'
             content={recipe.updatedAt}
           />
-          <meta property='og:article:author' content={userInfo.username} />
+          {userInfo.username && (
+            <meta property='og:article:author' content={userInfo.username} />
+          )}
           {(recipe.tags ?? []).map((tag) => (
             <meta key={tag} property='og:article:tag' content={tag} />
           ))}
@@ -75,11 +77,7 @@ export function ViewRecipe({ recipeId }) {
       <Link to='/'>Back to main page</Link>
       <br />
       <hr />
-      {recipe ? (
-        <Recipe {...recipe} fullRecipe />
-      ) : (
-        `Recipe with id${recipeId} not found.`
-      )}
+      {recipe ? <Recipe {...recipe} fullRecipe /> : 'Recipe not found.'}
     </div>
   )
 }
