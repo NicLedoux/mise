@@ -13,6 +13,9 @@ const handler = createStaticHandler(routes)
 export async function render(req) {
   const fetchRequest = createFetchRequest(req)
   const context = await handler.query(fetchRequest)
+  // A loader can answer with a redirect instead of a page.
+  if (context instanceof Response)
+    return { redirect: context.headers.get('Location'), status: context.status }
   const router = createStaticRouter(handler.dataRoutes, context)
   const helmetContext = {}
   const html = ReactDOMServer.renderToString(

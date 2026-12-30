@@ -41,6 +41,7 @@ app.use('*', async (req, res, next) => {
   try {
     const template = await getTemplate(req.originalUrl)
     const page = await (await getRender())(req)
+    if (page.redirect) return res.redirect(page.status, page.redirect)
     const html = template
       .replace('<!--ssr-head-->', () => page.head)
       .replace('<!--ssr-outlet-->', () => page.html)

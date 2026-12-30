@@ -15,6 +15,9 @@ This will be version 2.0.0.
 - Search by title, tag, or cook, and filter by tag. The address keeps both.
 - Recipe page: an ingredient checklist, "Everything in place". The ticks last until the tab closes.
 - Page titles and descriptions for each recipe, in the HTML from the server.
+- Edit and delete buttons for your own recipes. Delete asks first.
+- "Made it", to show which recipes people cook, and a sort for it. A second tap takes back a like or a "Made it".
+- Optional single sign-on through a reverse proxy, such as Traefik with Authelia. It is off by default.
 - The recipe API sends `authorName`, so a list needs one request.
 
 ### Changed
@@ -38,6 +41,7 @@ This will be version 2.0.0.
 - The site stays up when the API is off and someone opens `/sitemap.xml`.
 - A `$` in a recipe no longer changes the page HTML.
 - Two likes at the same moment both count.
+- A like no longer makes a recipe "recently updated".
 - A failed "create recipe" no longer says that it succeeded.
 - A missing recipe shows "Recipe not found" and returns 404.
 - A recipe whose author has no account shows "a former member", not an ID.

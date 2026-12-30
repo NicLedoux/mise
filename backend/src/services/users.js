@@ -38,7 +38,23 @@ export async function loginUser({ username, password }) {
     password,
     user?.password ?? (await unusedHash),
   )
-  if (!user || !matches) return null
+  // Without a password on the account, nothing can match. The comparison above
+  // then used the placeholder, which must never let anyone in.
+  if (!user?.password || !matches) return null
+  return createToken(user)
+}
+
+/** For single sign-on. Creates the account at the first login. */
+export async function loginSsoUser(username) {
+  const user = await User.findOneAndUpdate(
+    { username },
+    { $setOnInsert: { username } },
+    { upsert: true, new: true },
+  )
+  return createToken(user)
+}
+
+function createToken(user) {
   return jwt.sign({ sub: user._id }, process.env.JWT_SECRET, {
     expiresIn: '24h',
   })

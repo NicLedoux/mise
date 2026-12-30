@@ -20,6 +20,7 @@ export const authorLabel = ({ authorName }) => authorName ?? 'a former member'
 export const SORTS = {
   newest: { label: 'Newest first', by: (r) => Date.parse(r.createdAt) },
   liked: { label: 'Most liked', by: (r) => r.likeCount ?? 0 },
+  made: { label: 'Most made', by: (r) => r.madeCount ?? 0 },
   updated: { label: 'Recently updated', by: (r) => Date.parse(r.updatedAt) },
 }
 

@@ -5,7 +5,8 @@ A recipe sharing app. The name comes from _mise en place_, "everything in place"
 Each recipe has an ingredient checklist and numbered steps, with buttons that are big enough for messy hands. When someone shares a new recipe, everyone on the site sees it right away.
 
 - Search by recipe, tag, or cook
-- Sign up, post recipes, and like them
+- Sign up, then add, edit, and delete your own recipes
+- Like a recipe, or mark it "Made it"
 - Pages come from the server ready to read, on phones, tablets, and computers
 
 **Built with:** MongoDB, Express, React, Node.js, and Socket.IO
@@ -33,3 +34,12 @@ The site passes `/api` and `/socket.io` on to the API, so browsers need only one
 To fill an empty database: `cd backend && SEED_USERNAME=... SEED_PASSWORD=... npm run seed`
 
 Tests: `cd backend && npm test`
+
+### Single sign-on
+
+By default, Mise has its own accounts. A reverse proxy, such as Traefik with Authelia, can do the login instead. Everyone can still browse without a login.
+
+1. Set `SSO_SECRET` (32 characters or more) and `SSO_NAME` for the API.
+2. In the proxy, protect only `/api/v1/user/sso`. For that address, send the username in `Remote-User` and the secret in `X-Mise-Key`.
+
+Mise trusts the username only with the right secret. Then nobody can use or make a Mise password.

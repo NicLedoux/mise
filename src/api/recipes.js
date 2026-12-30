@@ -12,5 +12,15 @@ export const getRecipeById = (recipeId) =>
 export const createRecipe = (token, recipe) =>
   request('/recipes', { method: 'POST', token, body: recipe })
 
-export const likeRecipe = (token, recipeId) =>
-  request(`/recipes/${recipeId}/like`, { method: 'POST', token })
+export const updateRecipe = (token, recipeId, recipe) =>
+  request(`/recipes/${recipeId}`, { method: 'PATCH', token, body: recipe })
+
+export const deleteRecipe = (token, recipeId) =>
+  request(`/recipes/${recipeId}`, { method: 'DELETE', token })
+
+/** Sets or removes a mark: "like" or "made". */
+export const setMark = (token, recipeId, mark, on) =>
+  request(`/recipes/${recipeId}/${mark}`, {
+    method: on ? 'POST' : 'DELETE',
+    token,
+  })

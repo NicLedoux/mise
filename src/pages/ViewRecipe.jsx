@@ -7,7 +7,8 @@ import { recipeTrackEvent } from '../api/events.js'
 import { getRecipeById } from '../api/recipes.js'
 import { Checklist } from '../Components/Checklist.jsx'
 import { Icon } from '../Components/Icon.jsx'
-import { LikeButton } from '../Components/LikeButton.jsx'
+import { MarkButtons } from '../Components/MarkButtons.jsx'
+import { OwnerActions } from '../Components/OwnerActions.jsx'
 import { RecipePhoto } from '../Components/RecipePhoto.jsx'
 import { authorLabel, formatMinutes } from '../recipe.js'
 
@@ -85,7 +86,8 @@ export function ViewRecipe({ recipeId }) {
               </span>
             )}
           </p>
-          <LikeButton recipe={recipe} />
+          <MarkButtons recipe={recipe} />
+          <OwnerActions recipe={recipe} />
         </div>
       </header>
       <div className='recipe-body'>

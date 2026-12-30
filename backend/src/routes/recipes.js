@@ -7,7 +7,8 @@ import {
   createRecipe,
   updateRecipe,
   deleteRecipe,
-  likeRecipe,
+  setMark,
+  MARK_NAMES,
 } from '../services/recipes.js'
 import { addAuthorNames, getUserInfoById } from '../services/users.js'
 import { requireAuth } from '../middleware/jwt.js'
@@ -51,13 +52,17 @@ export function recipesRoutes(app) {
     const changes = parseRecipe(req.body)
     const recipe = await updateRecipe(req.auth.sub, req.params.id, changes)
     if (recipe === null) return res.sendStatus(404)
-    return res.json(recipe)
+    return res.json((await addAuthorNames([recipe]))[0])
   })
-  app.post('/api/v1/recipes/:id/like', requireAuth, async (req, res) => {
-    const recipe = await likeRecipe(req.params.id, req.auth.sub)
-    if (!recipe) return res.sendStatus(404)
-    return res.json(recipe)
-  })
+  for (const mark of MARK_NAMES) {
+    const set = (on) => async (req, res) => {
+      const recipe = await setMark(req.params.id, req.auth.sub, mark, on)
+      if (!recipe) return res.sendStatus(404)
+      return res.json(recipe)
+    }
+    app.post(`/api/v1/recipes/:id/${mark}`, requireAuth, set(true))
+    app.delete(`/api/v1/recipes/:id/${mark}`, requireAuth, set(false))
+  }
   app.delete('/api/v1/recipes/:id', requireAuth, async (req, res) => {
     const { deletedCount } = await deleteRecipe(req.auth.sub, req.params.id)
     if (deletedCount === 0) return res.sendStatus(404)

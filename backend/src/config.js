@@ -14,6 +14,15 @@ export function allowedOrigins(env = process.env) {
     .filter(Boolean)
 }
 
+/**
+ * Single sign-on, when SSO_SECRET is set. A reverse proxy checks the person,
+ * then sends the username in Remote-User and the secret in X-Mise-Key.
+ * Returns the name of the login service, or null when Mise has its own accounts.
+ */
+export function ssoName(env = process.env) {
+  return env.SSO_SECRET ? env.SSO_NAME || 'single sign-on' : null
+}
+
 /** Stops a production start with settings that are missing or unsafe. */
 export function checkConfig(env = process.env) {
   if (env.NODE_ENV !== 'production') return
@@ -24,6 +33,10 @@ export function checkConfig(env = process.env) {
   if ((env.JWT_SECRET ?? '').length < MIN_SECRET_LENGTH)
     problems.push(
       `JWT_SECRET must have ${MIN_SECRET_LENGTH} characters or more`,
+    )
+  if (env.SSO_SECRET && env.SSO_SECRET.length < MIN_SECRET_LENGTH)
+    problems.push(
+      `SSO_SECRET must have ${MIN_SECRET_LENGTH} characters or more`,
     )
   if (problems.length) throw new Error(problems.join('; '))
 }

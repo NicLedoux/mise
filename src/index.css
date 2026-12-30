@@ -115,7 +115,8 @@ main:focus {
 /* Buttons. 44px is a comfortable size for a thumb. */
 button,
 .button,
-a.quiet {
+a.quiet,
+.button-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -149,9 +150,47 @@ a.quiet {
   border-color: var(--control);
   background: var(--card);
 }
-.secondary:hover,
-.secondary[aria-pressed='true'] {
+.secondary:hover {
   background: var(--tint);
+}
+.secondary[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+.tally {
+  min-width: 1ch;
+  padding-left: 0.5rem;
+  border-left: 1px solid currentcolor;
+  font-variant-numeric: tabular-nums;
+}
+.danger {
+  color: var(--error);
+}
+.danger:hover {
+  background: var(--error-bg);
+  color: var(--error);
+}
+.button.danger,
+.button.danger:hover {
+  background: var(--error);
+  color: #fff;
+}
+dialog {
+  width: min(26rem, calc(100% - 2rem));
+  padding: 1.5rem;
+  border: 1px solid var(--control);
+  border-radius: 12px;
+  color: var(--text);
+}
+dialog::backdrop {
+  background: rgb(26 26 24 / 50%);
+}
+dialog > * + * {
+  margin-top: 1rem;
+}
+dialog .actions {
+  justify-content: flex-end;
 }
 .link {
   min-height: 32px;
@@ -356,7 +395,7 @@ textarea {
 .facts:empty {
   display: none;
 }
-.like {
+.actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -549,7 +588,7 @@ form > * + * {
   .site-header,
   .site-footer,
   .back,
-  .like,
+  .actions,
   .notice-area {
     display: none;
   }

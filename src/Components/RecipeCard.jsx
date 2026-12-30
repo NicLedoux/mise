@@ -28,6 +28,11 @@ export function RecipeCard({ recipe, priority = false }) {
             <Icon name='heart' /> {recipe.likeCount ?? 0}
             <span className='hidden-text'> likes</span>
           </span>
+          {recipe.madeCount > 0 && (
+            <span>
+              <Icon name='check' /> {recipe.madeCount} made it
+            </span>
+          )}
         </p>
       </div>
     </li>

@@ -1,5 +1,6 @@
 import {
   afterAll,
+  afterEach,
   beforeAll,
   beforeEach,
   describe,
@@ -117,6 +118,52 @@ describe('accounts', () => {
   })
 })
 
+describe('single sign-on', () => {
+  const KEY = 'a-shared-key-of-32-characters-ok'
+  const sso = (headers) => call('POST', '/user/sso', undefined, headers)
+  const proxy = (name) => ({ 'X-Mise-Key': KEY, 'Remote-User': name })
+  beforeEach(() => {
+    process.env.SSO_SECRET = KEY
+    process.env.SSO_NAME = 'Authelia'
+  })
+  afterEach(() => {
+    delete process.env.SSO_SECRET
+    delete process.env.SSO_NAME
+  })
+  test('the proxy logs a person in, and makes one account', async () => {
+    const all = await Promise.all([1, 2, 3].map(() => sso(proxy('friend'))))
+    expect(all.map((r) => r.status)).toEqual([200, 200, 200])
+    expect(await User.countDocuments({ username: 'friend' })).toBe(1)
+    const made = await call('POST', '/recipes', recipe, auth(all[0].json.token))
+    expect(made.status).toBe(200)
+    expect((await call('GET', '/auth')).json).toEqual({ sso: 'Authelia' })
+  })
+  test.each([
+    ['no key', { 'Remote-User': 'nic' }],
+    ['a wrong key', { 'Remote-User': 'nic', 'X-Mise-Key': 'x'.repeat(32) }],
+    ['no name', { 'X-Mise-Key': KEY }],
+    ['a long name', { 'X-Mise-Key': KEY, 'Remote-User': 'x'.repeat(101) }],
+  ])('refuses %s', async (_, headers) => {
+    expect((await sso(headers)).status).toBe(401)
+  })
+  test('turns off Mise passwords, also for accounts without one', async () => {
+    const account = { username: 'nic', password: PASSWORD }
+    expect((await call('POST', '/user/login', account)).status).toBe(404)
+    expect((await call('POST', '/user/signup', account)).status).toBe(404)
+    await sso(proxy('friend'))
+    delete process.env.SSO_SECRET
+    for (const password of ['not a real password', '', 'undefined'])
+      expect(
+        (await call('POST', '/user/login', { username: 'friend', password }))
+          .status,
+      ).toBe(400)
+  })
+  test('is off without SSO_SECRET', async () => {
+    delete process.env.SSO_SECRET
+    expect((await sso(proxy('nic'))).status).toBe(404)
+    expect((await call('GET', '/auth')).json).toEqual({ sso: null })
+  })
+})
 describe('recipes', () => {
   const create = (body, headers = auth()) =>
     call('POST', '/recipes', body, headers)
@@ -134,6 +181,41 @@ describe('recipes', () => {
     expect((await call('GET', path)).json.likeCount).toBe(1)
     expect((await call('DELETE', path, undefined, auth())).status).toBe(204)
     expect((await call('GET', path)).status).toBe(404)
+  })
+  test.each([
+    ['like', 'likes', 'likeCount'],
+    ['made', 'madeBy', 'madeCount'],
+  ])(
+    '%s: on and off, once each, and it is not an edit',
+    async (mark, people, count) => {
+      const { _id, updatedAt } = (await create(recipe)).json
+      const path = `/recipes/${_id}/${mark}`
+      const repeat = (method) =>
+        Promise.all([1, 2, 3].map(() => call(method, path, undefined, auth())))
+      const state = async () => {
+        const saved = (await call('GET', `/recipes/${_id}`)).json
+        expect(saved.updatedAt).toBe(updatedAt)
+        return [saved[people].length, saved[count]]
+      }
+      expect((await call('POST', path)).status).toBe(401)
+      await repeat('POST')
+      expect(await state()).toEqual([1, 1])
+      await repeat('DELETE')
+      expect(await state()).toEqual([0, 0])
+    },
+  )
+  test('an edit can clear a time, and keep a photo of the site', async () => {
+    const { _id } = (await create({ ...recipe, prepTime: 5 })).json
+    const edit = (body) => call('PATCH', `/recipes/${_id}`, body, auth())
+    const { json } = await edit({ prepTime: null, imageURL: '/photos/a.jpg' })
+    expect([json.prepTime, json.imageURL, json.authorName]).toEqual([
+      null,
+      '/photos/a.jpg',
+      'nic',
+    ])
+    for (const imageURL of ['/photos/../x.jpg', '//evil.example/a.jpg'])
+      expect((await edit({ imageURL })).status).toBe(400)
+    expect((await edit({ title: null })).status).toBe(400)
   })
   test('two people who like at the same moment both count', async () => {
     await call('POST', '/user/signup', { username: 'ann', password: PASSWORD })
@@ -253,6 +335,7 @@ describe('server', () => {
       { JWT_SECRET: undefined },
       { CORS_ORIGIN: '*' },
       { DATABASE_URL: '' },
+      { SSO_SECRET: 'short' },
     ])
       expect(() => checkConfig({ ...good, ...bad })).toThrow()
     expect(
