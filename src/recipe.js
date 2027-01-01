@@ -47,3 +47,6 @@ export function topTags(recipes, max = 8) {
     .slice(0, max)
     .map(([tag]) => tag)
 }
+
+/** "https://www.example.com/soup" gives "example.com". */
+export const siteName = (url) => new URL(url).hostname.replace(/^www\./, '')

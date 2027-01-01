@@ -8,7 +8,7 @@ export const LIMITS = {
   password: { min: 12, maxBytes: 72 },
   title: 120,
   description: 2000,
-  imageURL: 2048,
+  url: 2048,
   items: 100,
   item: 1000,
   tags: 20,
@@ -41,7 +41,7 @@ function number(value, name) {
 }
 
 function imageURL(value) {
-  const url = text(value, 'Image URL', LIMITS.imageURL)
+  const url = text(value, 'Image URL', LIMITS.url)
   // A photo that comes with the site, such as the one in the starter recipe.
   if (/^\/photos\/[\w-]+\.\w+$/.test(url)) return url
   if (url && !(URL.canParse(url) && new URL(url).protocol === 'https:'))
@@ -49,10 +49,23 @@ function imageURL(value) {
   return url
 }
 
+/** Becomes a link on the page, so an address like javascript: must not get in. */
+function sourceURL(value) {
+  const url = text(value, 'Original recipe link', LIMITS.url)
+  const isWeb =
+    URL.canParse(url) && ['http:', 'https:'].includes(new URL(url).protocol)
+  if (url && !isWeb)
+    throw new InputError(
+      'Original recipe link must start with https:// or http://',
+    )
+  return url
+}
+
 const RECIPE_FIELDS = {
   title: (v) => text(v, 'Title', LIMITS.title),
   description: (v) => text(v, 'Description', LIMITS.description),
   imageURL,
+  sourceURL,
   ingredients: (v) => list(v, 'Ingredients', LIMITS.items, LIMITS.item),
   steps: (v) => list(v, 'Steps', LIMITS.items, LIMITS.item),
   tags: (v) => list(v, 'Tags', LIMITS.tags, LIMITS.tag),

@@ -94,6 +94,10 @@ main:focus {
   color: var(--muted);
   font-size: 0.9375rem;
 }
+.source {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
 .meta > span {
   display: inline-flex;
   align-items: center;

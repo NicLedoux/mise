@@ -16,6 +16,7 @@ function readForm(form) {
     title: data.title,
     description: data.description,
     imageURL: data.imageURL,
+    sourceURL: data.sourceURL,
     ingredients: split(data.ingredients, '\n'),
     steps: split(data.steps, '\n'),
     tags: split(data.tags.toLowerCase(), ','),
@@ -119,6 +120,17 @@ export function RecipeForm({ recipe = {}, label, onSave }) {
         pattern='(https://|/photos/).*'
         title='An address that starts with https://'
         hint='An address that starts with https://. Only link to photos that you took or have permission to use.'
+        optional
+      />
+      <Field
+        label='Original recipe link'
+        name='sourceURL'
+        defaultValue={recipe.sourceURL}
+        inputMode='url'
+        maxLength={2048}
+        pattern='https?://.+'
+        title='An address that starts with https://'
+        hint='If the recipe came from a website, link to it here. Write the steps in your own words.'
         optional
       />
       {save.isError && <p role='alert'>{save.error.message}</p>}

@@ -7,6 +7,7 @@ export async function createRecipe(
   {
     title,
     imageURL,
+    sourceURL,
     description,
     ingredients,
     steps,
@@ -19,6 +20,7 @@ export async function createRecipe(
   const recipe = new Recipe({
     title,
     imageURL,
+    sourceURL,
     author: userId,
     description,
     ingredients,
@@ -86,6 +88,7 @@ export async function updateRecipe(
   {
     title,
     imageURL,
+    sourceURL,
     description,
     ingredients,
     steps,
@@ -101,6 +104,7 @@ export async function updateRecipe(
       $set: {
         title,
         imageURL,
+        sourceURL,
         description,
         ingredients,
         steps,
