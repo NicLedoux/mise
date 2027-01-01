@@ -3,6 +3,8 @@ const recipeSchema = new Schema(
   {
     title: { type: String, required: true },
     imageURL: String,
+    // The page that the recipe first came from, when it is not the cook's own.
+    sourceURL: String,
     author: { type: Schema.Types.ObjectId, ref: 'user', required: true },
     description: String,
     ingredients: {

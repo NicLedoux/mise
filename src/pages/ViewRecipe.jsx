@@ -10,7 +10,7 @@ import { Icon } from '../Components/Icon.jsx'
 import { MarkButtons } from '../Components/MarkButtons.jsx'
 import { OwnerActions } from '../Components/OwnerActions.jsx'
 import { RecipePhoto } from '../Components/RecipePhoto.jsx'
-import { authorLabel, formatMinutes } from '../recipe.js'
+import { authorLabel, formatMinutes, siteName } from '../recipe.js'
 
 const truncate = (text, max = 160) =>
   text?.length > max ? `${text.slice(0, max - 1)}…` : text
@@ -68,6 +68,14 @@ export function ViewRecipe({ recipeId }) {
         <div>
           <h1>{recipe.title}</h1>
           <p className='meta'>by {authorLabel(recipe)}</p>
+          {recipe.sourceURL && (
+            <p className='source'>
+              Originally from{' '}
+              <a href={recipe.sourceURL} rel='nofollow ugc'>
+                {siteName(recipe.sourceURL)}
+              </a>
+            </p>
+          )}
           {recipe.description && <p>{recipe.description}</p>}
           <p className='meta facts'>
             {prep && (

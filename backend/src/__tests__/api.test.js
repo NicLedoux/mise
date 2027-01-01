@@ -246,6 +246,18 @@ describe('recipes', () => {
       expect((await edit({ imageURL })).status).toBe(400)
     expect((await edit({ title: null })).status).toBe(400)
   })
+  test('the link to the original recipe is kept, and can be cleared', async () => {
+    const sourceURL = 'http://www.example.com/soup?a=1'
+    const { _id } = (await create({ ...recipe, sourceURL })).json
+    const edit = (body) => call('PATCH', `/recipes/${_id}`, body, auth())
+    const seen = async () =>
+      (await call('GET', `/recipes/${_id}`)).json.sourceURL
+    expect(await seen()).toBe(sourceURL)
+    await edit({ title: 'New title' })
+    expect(await seen()).toBe(sourceURL)
+    await edit({ sourceURL: '' })
+    expect(await seen()).toBe('')
+  })
   test('two people who like at the same moment both count', async () => {
     await call('POST', '/user/signup', { username: 'ann', password: PASSWORD })
     const ann = await login('ann')
@@ -289,6 +301,9 @@ describe('recipes', () => {
     ['ingredient that is an object', { ingredients: [{ a: 1 }] }],
     ['negative time', { prepTime: -1 }],
     ['http image', { imageURL: 'http://example.com/a.jpg' }],
+    ['javascript source', { sourceURL: 'javascript:alert(1)' }],
+    ['source without https', { sourceURL: 'example.com/soup' }],
+    ['source that is an object', { sourceURL: { $ne: null } }],
     ['javascript image', { imageURL: 'javascript:alert(1)' }],
   ])('refuses: %s', async (_name, change) => {
     const res = await create({ ...recipe, ...change })
