@@ -15,6 +15,7 @@ import { allowedOrigins, checkConfig } from '../config.js'
 import { Event } from '../db/models/event.js'
 import { Recipe } from '../db/models/recipe.js'
 import { User } from '../db/models/user.js'
+import { resetLimits } from '../middleware/limits.js'
 
 // Sends real requests to the real server, the way a visitor or an attacker does.
 const PASSWORD = 'correct horse battery'
@@ -61,6 +62,7 @@ beforeEach(async () => {
     User.deleteMany({ username: mongoose.trusted({ $ne: 'nic' }) }),
     Recipe.deleteMany({}),
     Event.deleteMany({}),
+    resetLimits(),
   ])
 })
 afterAll(() => {
@@ -86,6 +88,30 @@ describe('accounts', () => {
     const res = await call('POST', '/user/login', body)
     expect(res.status).toBe(400)
     expect(res.text).not.toContain('token')
+  })
+  test('10 wrong passwords stop one visitor, but not another', async () => {
+    const attempt = (password, from) =>
+      call(
+        'POST',
+        '/user/login',
+        { username: 'nic', password },
+        { 'X-Forwarded-For': from },
+      )
+    for (let i = 0; i < 10; i++)
+      expect((await attempt('wrong', `10.0.0.${i}, 192.0.2.1`)).status).toBe(
+        400,
+      )
+    // Made-up addresses at the start do not help.
+    const blocked = await attempt(PASSWORD, '10.0.0.99, 192.0.2.1')
+    expect(blocked.status).toBe(429)
+    expect(blocked.json.error).toMatch(/too many/i)
+    expect((await attempt(PASSWORD, '192.0.2.2')).status).toBe(200)
+  })
+  test('one visitor can make 10 accounts in an hour', async () => {
+    const statuses = []
+    for (let i = 0; i < 11; i++)
+      statuses.push((await call('POST', '/user/signup', {})).status)
+    expect(statuses).toEqual([...Array(10).fill(400), 429])
   })
   test('a wrong username and a wrong password get the same answer', async () => {
     const a = await call('POST', '/user/login', {

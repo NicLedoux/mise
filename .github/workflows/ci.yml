@@ -1,0 +1,158 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  commits:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Check the commit messages
+        run: npx commitlint --from "$BASE" --to "$HEAD" --verbose
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+      # A squash merge uses the pull request title as the commit message.
+      - name: Check the pull request title
+        run: printf '%s\n' "$TITLE" | npx commitlint --verbose
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+
+  # Builds the container that goes online, and starts it with an empty database.
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mongo:
+        image: mongo:8.0
+        ports: ['27017:27017']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: mise:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Start it and open the home page
+        run: |
+          docker run -d --name mise --network host --memory 512m \
+            -e DATABASE_URL=mongodb://127.0.0.1:27017/mise \
+            -e JWT_SECRET="$(openssl rand -base64 48)" mise:test
+          curl -fsS --retry 30 --retry-delay 1 --retry-all-errors \
+            http://localhost:8080/ | grep -q '<title'
+          curl -fsS http://localhost:8080/api/v1/recipes
+      - if: failure()
+        run: docker logs mise
+
+  # Puts main online when every check passes. It waits until deploy/google-setup.sh
+  # has run and its values are in the repository variables.
+  deploy:
+    if: github.event_name == 'push' && vars.GCP_PROJECT != ''
+    needs: [frontend, backend, container]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://mise.nicledoux.dev
+    permissions:
+      contents: read
+      id-token: write # Signs in to Google without a stored key.
+    env:
+      REGISTRY: ${{ vars.GCP_REGION }}-docker.pkg.dev
+      IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT }}/mise/mise:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: auth
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_IDENTITY_PROVIDER }}
+          service_account: mise-deploy@${{ vars.GCP_PROJECT }}.iam.gserviceaccount.com
+          token_format: access_token
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: oauth2accesstoken
+          password: ${{ steps.auth.outputs.access_token }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          provenance: false
+          tags: ${{ env.IMAGE }}
+          cache-from: type=gha
+      # One copy at most: it caps the cost, and the alerts and login limits need it.
+      - id: run
+        uses: google-github-actions/deploy-cloudrun@2028e2d7d30a78c6910e0632e48dd561b064884d # v3.0.1
+        with:
+          service: mise
+          image: ${{ env.IMAGE }}
+          project_id: ${{ vars.GCP_PROJECT }}
+          region: ${{ vars.GCP_REGION }}
+          flags: >-
+            --service-account=mise-run@${{ vars.GCP_PROJECT }}.iam.gserviceaccount.com
+            --min-instances=0 --max-instances=1 --concurrency=80
+            --cpu=1 --memory=512Mi --cpu-throttling --timeout=3600
+          env_vars: FRONTEND_URL=https://mise.nicledoux.dev
+          secrets: |-
+            DATABASE_URL=mise-database-url:latest
+            JWT_SECRET=mise-jwt-secret:latest
+      - name: Open the live site
+        run: curl -fsS --retry 5 --retry-all-errors "$URL/" | grep -q '<title'
+        env:
+          URL: ${{ steps.run.outputs.url }}
