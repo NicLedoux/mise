@@ -18,6 +18,7 @@ This will be version 2.0.0.
 - Edit and delete buttons for your own recipes. Delete asks first.
 - "Made it", to show which recipes people cook, and a sort for it. A second tap takes back a like or a "Made it".
 - Optional single sign-on through a reverse proxy, such as Traefik with Authelia. It is off by default. People see the display name, not the login name.
+- A definition of "mise en place" in the footer, with a link to Wikipedia.
 - The recipe API sends `authorName`, so a list needs one request.
 
 ### Changed

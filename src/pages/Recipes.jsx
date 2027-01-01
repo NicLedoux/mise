@@ -64,7 +64,7 @@ export function Recipes() {
       </Helmet>
       <div className='intro'>
         <h1>What are you cooking?</h1>
-        <p>Find a recipe, get everything in place, and start.</p>
+        <p>Find a recipe, get everything in its place, and start cooking!</p>
       </div>
       <search className='tools'>
         <div className='search'>
