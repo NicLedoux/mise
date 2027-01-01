@@ -56,10 +56,10 @@ export function Recipes() {
   return (
     <>
       <Helmet>
-        <title>mise: recipes from people who cook</title>
+        <title>mise: find a recipe and start cooking</title>
         <meta
           name='description'
-          content='Find a recipe, get everything in place, and cook. Share your own, too.'
+          content='Find a recipe, get everything in its place, and start cooking! Share your own, too.'
         />
       </Helmet>
       <div className='intro'>
