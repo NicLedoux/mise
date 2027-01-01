@@ -1,0 +1,22 @@
+# Only what the app needs. Never .env files: they hold secrets.
+*
+!package.json
+!package-lock.json
+!vite.config.js
+!index.html
+!server.js
+!start.js
+!generateSitemap.js
+!public
+!src
+!backend
+backend/*
+!backend/package.json
+!backend/package-lock.json
+!backend/src
+!backend/seed
+**/__tests__
+backend/src/test
+**/node_modules
+**/.env*
+**/.DS_Store

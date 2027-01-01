@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { io } from 'socket.io-client'
+import { whileInUse } from '../idle.js'
 import { recipePath } from '../recipe.js'
 import { Icon } from './Icon.jsx'
 import { RecipePhoto } from './RecipePhoto.jsx'
@@ -18,15 +19,11 @@ export function RecipeNotifier() {
       setNotice(recipe)
       queryClient.invalidateQueries({ queryKey: ['recipes'] })
     })
-    // An open connection keeps the server running, so hidden tabs let go of it.
-    const update = () =>
-      document.hidden ? socket.disconnect() : socket.connect()
-    update()
-    document.addEventListener('visibilitychange', update)
-    return () => {
-      document.removeEventListener('visibilitychange', update)
-      socket.disconnect()
-    }
+    // An open connection keeps the server running, so quiet tabs let go of it.
+    return whileInUse(
+      () => socket.connect(),
+      () => socket.disconnect(),
+    )
   }, [queryClient])
 
   useEffect(() => {

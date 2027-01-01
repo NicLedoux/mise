@@ -8,6 +8,11 @@ This will be version 2.0.0.
 
 ### Added
 
+- One container for the site and the API, a setup script for Google Cloud, and a deploy after each merge to `main`.
+- Limits for each visitor: 10 failed logins in 15 minutes, 10 sign ups in an hour, and 300 changes in 15 minutes.
+- The live connection closes after 10 quiet minutes, and opens again when a person comes back.
+- GitHub Actions checks each pull request: commit messages, formatting, ESLint, Jest tests, and the build.
+- Jest tests for the search, sort, and time text in the site.
 - Starter data for an empty database: `backend/src/seed.js`.
 - API tests that send real requests, including attacks.
 - Error messages for login, sign up, and new recipes.

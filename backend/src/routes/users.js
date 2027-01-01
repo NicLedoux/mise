@@ -1,4 +1,5 @@
 import { ssoName } from '../config.js'
+import { loginLimit, signupLimit } from '../middleware/limits.js'
 import { passwordsOnly, ssoOnly, trustedPerson } from '../middleware/sso.js'
 import {
   createUser,
@@ -14,23 +15,33 @@ export function userRoutes(app) {
   app.get('/api/v1/users/:id', async (req, res) => {
     return res.json(await getUserInfoById(req.params.id))
   })
-  app.post('/api/v1/user/signup', passwordsOnly, async (req, res) => {
-    const account = parseSignup(req.body)
-    try {
-      const user = await createUser(account)
-      return res.status(201).json({ username: user.username })
-    } catch (err) {
-      if (err.code !== DUPLICATE_KEY) throw err
-      return res.status(400).json({ error: 'That username is taken' })
-    }
-  })
-  app.post('/api/v1/user/login', passwordsOnly, async (req, res) => {
-    const token = await loginUser(parseLogin(req.body))
-    // One answer for both cases, so nobody can use it to find usernames.
-    if (!token)
-      return res.status(400).json({ error: 'Wrong username or password' })
-    return res.json({ token })
-  })
+  app.post(
+    '/api/v1/user/signup',
+    passwordsOnly,
+    signupLimit,
+    async (req, res) => {
+      const account = parseSignup(req.body)
+      try {
+        const user = await createUser(account)
+        return res.status(201).json({ username: user.username })
+      } catch (err) {
+        if (err.code !== DUPLICATE_KEY) throw err
+        return res.status(400).json({ error: 'That username is taken' })
+      }
+    },
+  )
+  app.post(
+    '/api/v1/user/login',
+    passwordsOnly,
+    loginLimit,
+    async (req, res) => {
+      const token = await loginUser(parseLogin(req.body))
+      // One answer for both cases, so nobody can use it to find usernames.
+      if (!token)
+        return res.status(400).json({ error: 'Wrong username or password' })
+      return res.json({ token })
+    },
+  )
   // Tells the site which login to show.
   app.get('/api/v1/auth', (req, res) => res.json({ sso: ssoName() }))
 

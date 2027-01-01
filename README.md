@@ -33,7 +33,24 @@ The site passes `/api` and `/socket.io` on to the API, so browsers need only one
 
 To fill an empty database: `cd backend && SEED_USERNAME=... SEED_PASSWORD=... npm run seed`
 
-Tests: `cd backend && npm test`
+Tests: `npm test` in the main folder for the site, and in `backend` for the API.
+
+### Checks
+
+GitHub Actions runs these on each pull request. Husky runs the first two when you commit.
+
+- commitlint: messages follow [Conventional Commits](https://www.conventionalcommits.org/), such as `feat: add a sort for recipes`
+- Prettier and ESLint
+- Jest
+- The production build, and the container with an empty database
+
+### Put it online
+
+The public copy runs on Google Cloud Run, with the database on MongoDB Atlas. [`start.js`](start.js) runs the site and the API in one container, so there is one thing to deploy.
+
+- [`deploy/google-setup.sh`](deploy/google-setup.sh) sets up Google Cloud, one time.
+- After that, each merge to `main` goes online when its checks pass. GitHub signs in to Google without a stored key.
+- Run one copy only. The login limits and the new-recipe alerts are kept in memory.
 
 ### Single sign-on
 
