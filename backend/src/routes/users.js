@@ -1,5 +1,5 @@
 import { ssoName } from '../config.js'
-import { passwordsOnly, ssoOnly, trustedUsername } from '../middleware/sso.js'
+import { passwordsOnly, ssoOnly, trustedPerson } from '../middleware/sso.js'
 import {
   createUser,
   getUserInfoById,
@@ -41,11 +41,11 @@ export function userRoutes(app) {
     res.set('Cache-Control', 'no-store').redirect(303, '/login?sso=1'),
   )
   app.post('/api/v1/user/sso', ssoOnly, async (req, res) => {
-    const username = trustedUsername(req)
-    if (!username)
+    const person = trustedPerson(req)
+    if (!person)
       return res.status(401).json({ error: 'You cannot log in from here' })
     return res
       .set('Cache-Control', 'no-store')
-      .json({ token: await loginSsoUser(username) })
+      .json({ token: await loginSsoUser(person) })
   })
 }

@@ -40,6 +40,6 @@ Tests: `cd backend && npm test`
 By default, Mise has its own accounts. A reverse proxy, such as Traefik with Authelia, can do the login instead. Everyone can still browse without a login.
 
 1. Set `SSO_SECRET` (32 characters or more) and `SSO_NAME` for the API.
-2. In the proxy, protect only `/api/v1/user/sso`. For that address, send the username in `Remote-User` and the secret in `X-Mise-Key`.
+2. In the proxy, protect only `/api/v1/user/sso`. For that address, send the username in `Remote-User`, the secret in `X-Mise-Key`, and, if you have one, a display name in `Remote-Name`. The proxy must set or remove all three, so that a visitor cannot send their own.
 
-Mise trusts the username only with the right secret. Then nobody can use or make a Mise password.
+With a display name, everyone sees that, and the username stays private. Without one, they see the username. Mise trusts both only with the right secret. Then nobody can use or make a Mise password.

@@ -36,11 +36,11 @@ export function recipesRoutes(app) {
   app.post('/api/v1/recipes', requireAuth, async (req, res) => {
     const recipe = await createRecipe(req.auth.sub, parseRecipe(req.body))
     try {
-      const { username } = await getUserInfoById(req.auth.sub)
+      const { name } = await getUserInfoById(req.auth.sub)
       req.app.get('io').emit('recipe.created', {
         id: recipe._id,
         title: recipe.title,
-        author: username,
+        author: name,
         imageURL: recipe.imageURL,
       })
     } catch (err) {
