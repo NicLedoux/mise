@@ -113,7 +113,7 @@ describe('accounts', () => {
   })
   test('a missing account has no name, and does not show its id', async () => {
     const res = await call('GET', '/users/000000000000000000000000')
-    expect(res.json).toEqual({ username: null })
+    expect(res.json).toEqual({ name: null })
     expect((await call('GET', '/users/nope')).status).toBe(404)
   })
 })
@@ -145,6 +145,35 @@ describe('single sign-on', () => {
     ['a long name', { 'X-Mise-Key': KEY, 'Remote-User': 'x'.repeat(101) }],
   ])('refuses %s', async (_, headers) => {
     expect((await sso(headers)).status).toBe(401)
+  })
+  test('shows the display name, never the login name, and keeps it current', async () => {
+    const loginAs = (name) =>
+      sso({ ...proxy('login7'), ...(name && { 'Remote-Name': name }) })
+    // fetch sends header text as Latin-1, so this is how UTF-8 looks on the way.
+    const utf8 = (text) => Buffer.from(text, 'utf8').toString('latin1')
+    const { token: t } = (await loginAs(utf8('Zoë W'))).json
+    const { _id, author } = (await call('POST', '/recipes', recipe, auth(t)))
+      .json
+    const seen = async () => {
+      const all = await Promise.all(
+        ['/recipes', `/recipes/${_id}`, `/users/${author}`].map((path) =>
+          call('GET', path),
+        ),
+      )
+      expect(all.map((r) => r.text).join()).not.toContain('login7')
+      return all[2].json.name
+    }
+    expect(await seen()).toBe('Zoë W')
+    const byAuthor = async (name) =>
+      (await call('GET', `/recipes?author=${encodeURIComponent(name)}`)).json
+        .length
+    expect([await byAuthor('Zoë W'), await byAuthor('login7')]).toEqual([1, 0])
+    await loginAs('Zoe B')
+    expect(await seen()).toBe('Zoe B')
+    // Without a name from the proxy, the username is all there is.
+    await loginAs()
+    expect((await call('GET', `/users/${author}`)).json.name).toBe('login7')
+    expect(await User.countDocuments({ username: 'login7' })).toBe(1)
   })
   test('turns off Mise passwords, also for accounts without one', async () => {
     const account = { username: 'nic', password: PASSWORD }

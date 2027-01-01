@@ -15,6 +15,14 @@ export function Layout({ children }) {
       </main>
       <footer className='site-footer'>
         <p>
+          <dfn lang='fr'>Mise en place</dfn> (meez ahn plahss): French for
+          “putting in place”. Cooks use it for having every ingredient measured,
+          chopped, and within reach before the cooking starts.{' '}
+          <a href='https://en.wikipedia.org/wiki/Mise_en_place'>
+            Mise en place on Wikipedia
+          </a>
+        </p>
+        <p>
           Made by <a href='https://nicledoux.dev'>Nic Ledoux</a>
         </p>
       </footer>

@@ -39,10 +39,14 @@ async function listRecipes(
 export async function listAllRecipes(options) {
   return await listRecipes({}, options)
 }
-export async function listRecipesByAuthor(authorUsername, options) {
-  const user = await User.findOne({ username: authorUsername })
-  if (!user) return []
-  return await listRecipes({ author: user._id }, options)
+/** Finds people by the name that everyone sees, so this cannot confirm a login name. */
+export async function listRecipesByAuthor(name, options) {
+  const people = [
+    ...(await User.find({ displayName: name })),
+    ...(await User.find({ username: name, displayName: null })),
+  ]
+  const ids = people.map((user) => user._id)
+  return await listRecipes({ author: mongoose.trusted({ $in: ids }) }, options)
 }
 
 export async function listRecipesByTag(tags, options) {

@@ -7,7 +7,7 @@ export function User({ id }) {
     queryKey: ['users', id],
     queryFn: () => getUserInfo(id),
   })
-  return data?.username ?? ''
+  return data?.name ?? ''
 }
 User.propTypes = {
   id: PropTypes.string.isRequired,

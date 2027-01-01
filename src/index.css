@@ -249,6 +249,12 @@ main {
   color: var(--muted);
   font-size: 0.9375rem;
 }
+.site-footer p {
+  max-width: 65ch;
+}
+.site-footer p + p {
+  margin-top: 0.75rem;
+}
 
 /* Home */
 .intro p {

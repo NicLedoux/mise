@@ -8,17 +8,20 @@ const BCRYPT_COST = 12
 // Compared when a username does not exist, so both cases take the same time.
 const unusedHash = bcrypt.hash('not a real password', BCRYPT_COST)
 
-/** The username is null when the account no longer exists. */
+/** The name that everyone can see. A login name stays private when there is another. */
+const publicName = (user) => user.displayName || user.username
+
+/** The name is null when the account no longer exists. */
 export async function getUserInfoById(userId) {
   const user = isValidObjectId(userId) ? await User.findById(userId) : null
-  return { username: user?.username ?? null }
+  return { name: user ? publicName(user) : null }
 }
 
 /** Copies of the recipes with authorName, from one database query. */
 export async function addAuthorNames(recipes) {
   const ids = [...new Set(recipes.map((recipe) => String(recipe.author)))]
   const users = await User.find({ _id: mongoose.trusted({ $in: ids }) })
-  const names = new Map(users.map((user) => [user.id, user.username]))
+  const names = new Map(users.map((user) => [user.id, publicName(user)]))
   return recipes.map((recipe) => ({
     ...recipe.toObject(),
     authorName: names.get(String(recipe.author)) ?? null,
@@ -44,11 +47,11 @@ export async function loginUser({ username, password }) {
   return createToken(user)
 }
 
-/** For single sign-on. Creates the account at the first login. */
-export async function loginSsoUser(username) {
+/** For single sign-on. Creates the account at the first login, and keeps the name current. */
+export async function loginSsoUser({ username, displayName }) {
   const user = await User.findOneAndUpdate(
     { username },
-    { $setOnInsert: { username } },
+    displayName ? { $set: { displayName } } : { $unset: { displayName: 1 } },
     { upsert: true, new: true },
   )
   return createToken(user)
