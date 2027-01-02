@@ -284,6 +284,17 @@ describe('recipes', () => {
     await edit({ sourceURL: '' })
     expect(await seen()).toBe('')
   })
+  test('notes keep their lines, and can be cleared', async () => {
+    const notes = 'Freezes well.\n\nUse oil for butter.'
+    const { _id } = (await create({ ...recipe, notes })).json
+    const edit = (body) => call('PATCH', `/recipes/${_id}`, body, auth())
+    const seen = async () => (await call('GET', `/recipes/${_id}`)).json.notes
+    expect(await seen()).toBe(notes)
+    await edit({ title: 'New title' })
+    expect(await seen()).toBe(notes)
+    await edit({ notes: '' })
+    expect(await seen()).toBe('')
+  })
   test('two people who like at the same moment both count', async () => {
     await call('POST', '/user/signup', { username: 'ann', password: PASSWORD })
     const ann = await login('ann')
@@ -322,6 +333,8 @@ describe('recipes', () => {
   test.each([
     ['long title', { title: 'x'.repeat(121) }],
     ['title that is an object', { title: { $gt: '' } }],
+    ['long notes', { notes: 'x'.repeat(2001) }],
+    ['notes that are an object', { notes: { $ne: null } }],
     ['no steps', { steps: [] }],
     ['101 ingredients', { ingredients: Array(101).fill('salt') }],
     ['ingredient that is an object', { ingredients: [{ a: 1 }] }],

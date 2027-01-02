@@ -17,7 +17,7 @@ DEPLOYER=mise-deploy@$PROJECT.iam.gserviceaccount.com
 
 step() { printf '\n== %s\n' "$*"; }
 have() { "$@" >/dev/null 2>&1; }
-# New accounts take a moment before Google knows them everywhere.
+# New projects and accounts take a moment before Google knows them everywhere.
 retry() {
   for _ in 1 2 3 4 5 6; do
     "$@" >/dev/null && return
@@ -44,9 +44,9 @@ gcloud services enable run.googleapis.com artifactregistry.googleapis.com \
 step "Budget alert at $BUDGET a month, for the whole billing account"
 if ! gcloud billing budgets list --billing-account="$BILLING" \
   --format='value(displayName)' | grep -qx 'Monthly alert'; then
-  gcloud billing budgets create --billing-account="$BILLING" \
+  retry gcloud billing budgets create --billing-account="$BILLING" \
     --display-name='Monthly alert' --budget-amount="$BUDGET" \
-    --threshold-rule=percent=0.5 --threshold-rule=percent=1.0 >/dev/null
+    --threshold-rule=percent=0.5 --threshold-rule=percent=1.0
 fi
 
 step 'Place for the containers. It keeps the last 3.'

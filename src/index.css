@@ -477,6 +477,15 @@ textarea {
   content: counter(step);
 }
 
+.notes {
+  max-width: 65ch;
+  margin-bottom: 2rem;
+}
+.notes p {
+  margin-top: 0.5rem;
+  white-space: pre-line;
+}
+
 /* Forms */
 .narrow {
   max-width: 42rem;

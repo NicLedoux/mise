@@ -21,6 +21,7 @@ const recipeSchema = new Schema(
         message: '`steps` are required',
       },
     },
+    notes: String,
     prepTime: Number,
     cookTime: Number,
     servings: Number,

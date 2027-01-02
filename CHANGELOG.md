@@ -24,6 +24,7 @@ This will be version 2.0.0.
 - "Made it", to show which recipes people cook, and a sort for it. A second tap takes back a like or a "Made it".
 - Optional single sign-on through a reverse proxy, such as Traefik with Authelia. It is off by default. People see the display name, not the login name.
 - An optional link to the original recipe, for a recipe that came from another website.
+- Optional notes on a recipe, such as tips, swaps, or how to store it.
 - A definition of "mise en place" in the footer, with a link to Wikipedia.
 - The recipe API sends `authorName`, so a list needs one request.
 
@@ -31,6 +32,7 @@ This will be version 2.0.0.
 
 - New design for phones, tablets, and computers. It has the fonts and colors of nicledoux.dev and does not use Pico CSS.
 - The recipe form has its own page, `/new`.
+- The recipe form and the recipe page say "servings", not "serves".
 - The login lasts after a refresh, for up to 24 hours.
 - New accounts need a password of 12 characters or more, and a username of 3 to 30 characters.
 - Images need an `https://` address.

@@ -19,6 +19,7 @@ function readForm(form) {
     sourceURL: data.sourceURL,
     ingredients: split(data.ingredients, '\n'),
     steps: split(data.steps, '\n'),
+    notes: data.notes,
     tags: split(data.tags.toLowerCase(), ','),
   }
   for (const name of ['prepTime', 'cookTime', 'servings'])
@@ -72,6 +73,15 @@ export function RecipeForm({ recipe = {}, label, onSave }) {
         rows={7}
         hint='One on each line. They are numbered for you.'
       />
+      <Field
+        label='Notes'
+        name='notes'
+        defaultValue={recipe.notes}
+        rows={4}
+        maxLength={2000}
+        hint='Tips, swaps, or how to store it. Everyone can read them.'
+        optional
+      />
       <div className='field-row'>
         <Field
           label='Prep minutes'
@@ -94,7 +104,7 @@ export function RecipeForm({ recipe = {}, label, onSave }) {
           optional
         />
         <Field
-          label='Serves'
+          label='Servings'
           name='servings'
           defaultValue={recipe.servings}
           type='number'
