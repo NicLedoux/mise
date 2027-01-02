@@ -90,7 +90,8 @@ export function ViewRecipe({ recipeId }) {
             )}
             {recipe.servings > 0 && (
               <span>
-                <Icon name='people' /> Serves {recipe.servings}
+                <Icon name='people' /> {recipe.servings}{' '}
+                {recipe.servings === 1 ? 'serving' : 'servings'}
               </span>
             )}
           </p>
@@ -107,6 +108,12 @@ export function ViewRecipe({ recipeId }) {
               <li key={`${step}-${i}`}>{step}</li>
             ))}
           </ol>
+          {recipe.notes && (
+            <section className='notes' aria-labelledby='notes'>
+              <h2 id='notes'>Notes</h2>
+              <p>{recipe.notes}</p>
+            </section>
+          )}
           {recipe.tags.length > 0 && (
             <ul className='tags' aria-label='Tags'>
               {[...new Set(recipe.tags)].map((tag) => (
